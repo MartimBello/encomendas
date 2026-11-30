@@ -1,5 +1,6 @@
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { KitchenWeeklyMenu } from "@/components/kitchen-weekly-menu";
+import { WeeklyMenuAutoRefresh } from "@/components/weekly-menu-auto-refresh";
 import { PageHeader } from "@/components/page-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ export default async function KitchenWeeklyMenuPage() {
   const data = await loadPageData();
   if (!data) {
     return <>
+      <WeeklyMenuAutoRefresh />
       <PageHeader title="Ementa das lojas" description="Quantidades semanais pedidas à cozinha, separadas por loja." />
       <Alert className="border-amber-300 bg-amber-50 text-amber-950">
         <AlertCircle className="mb-2 size-5" />
@@ -31,7 +33,8 @@ export default async function KitchenWeeklyMenuPage() {
   }
 
   return <>
+    <WeeklyMenuAutoRefresh />
     <PageHeader title="Ementa das lojas" description="Consulte as quantidades de cada dia, mantendo a encomenda de cada loja separada." />
-    <KitchenWeeklyMenu menu={data.menu} orders={data.orders} stores={data.stores} />
+    <KitchenWeeklyMenu key={data.menu.dataReferencia} menu={data.menu} orders={data.orders} stores={data.stores} />
   </>;
 }

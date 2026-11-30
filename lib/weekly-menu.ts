@@ -8,7 +8,7 @@ export async function getWeeklyMenu(): Promise<WeeklyMenu> {
   const baseUrl = (process.env.CENTRAL_API_BASE_URL || DEFAULT_CENTRAL_API_BASE_URL).replace(/\/+$/, "");
   const response = await fetch(`${baseUrl}/api/ementa/menu-da-semana`, {
     headers: { Accept: "application/json" },
-    next: { revalidate: 300 },
+    cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });
 
