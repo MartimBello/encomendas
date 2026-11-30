@@ -103,6 +103,10 @@ test("kitchen and admin accounts are routed to their workspaces", async ({ brows
   await login(admin, "admin@encomendas.local");
   await expect(admin).toHaveURL(/\/admin/);
   await expect(admin.getByRole("heading", { name: "Administração" })).toBeVisible();
+  await admin.getByRole("link", { name: "Ementa", exact: true }).click();
+  await expect(admin).toHaveURL(/\/admin\/ementa$/);
+  await expect(admin.getByRole("heading", { name: "Ementa das lojas" })).toBeVisible();
+  await expect(admin.getByRole("article", { name: "Encomenda de Loja da Boavista" })).toBeVisible();
   await admin.goto("/admin/definicoes");
   await expect(admin).toHaveURL(/\/admin\/definicoes\/regras$/);
   await expect(admin.getByRole("heading", { name: "Regras de encomenda" })).toBeVisible();

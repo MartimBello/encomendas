@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { Check, Clock3, Printer, Store, UtensilsCrossed } from "lucide-react";
+import { Check, Clock3, Store, UtensilsCrossed } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/empty-state";
+import { PdfShareButton } from "@/components/pdf-share-button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Location, WeeklyMenuOrder } from "@/lib/domain";
 import type { WeeklyMenu } from "@/lib/weekly-menu-schema";
@@ -22,7 +21,7 @@ function updatedLabel(value: string) {
   return new Intl.DateTimeFormat("pt-PT", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
 }
 
-export function KitchenWeeklyMenu({ menu, orders, stores }: { menu: WeeklyMenu; orders: WeeklyMenuOrder[]; stores: Location[] }) {
+export function KitchenWeeklyMenu({ menu, orders, stores, printPath }: { menu: WeeklyMenu; orders: WeeklyMenuOrder[]; stores: Location[]; printPath?: string }) {
   const today = new Date().toISOString().slice(0, 10);
   const initialDay = Math.max(0, Math.min(menu.dias.length - 1, Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${menu.dataReferencia}T12:00:00Z`)) / 86_400_000)));
   const [selectedDay, setSelectedDay] = useState(initialDay);
@@ -63,7 +62,11 @@ export function KitchenWeeklyMenu({ menu, orders, stores }: { menu: WeeklyMenu; 
 
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div><h2 className="text-xl font-semibold">{selected.diaLabel}</h2><p className="text-sm text-muted-foreground">{dateForDay(menu.dataReferencia, selectedDay)} · encomendas separadas por loja</p></div>
-      <Button asChild><Link href={`/cozinha/ementa/pdf?dia=${encodeURIComponent(selected.dia)}`} target="_blank" rel="noreferrer"><Printer />Imprimir este dia</Link></Button>
+      {printPath && <PdfShareButton
+        href={`${printPath}?dia=${encodeURIComponent(selected.dia)}`}
+        fileName={`ementa-lojas-${menu.dataReferencia}-${selected.dia}.pdf`}
+        title={`Ementa das lojas - ${selected.diaLabel}`}
+      />}
     </div>
 
     {stores.length ? <div className="grid items-start gap-4 xl:grid-cols-2">
