@@ -127,7 +127,7 @@ describe("weekly menu order PDF", () => {
     if (process.env.WEEKLY_MENU_PDF_OUTPUT) await writeFile(process.env.WEEKLY_MENU_PDF_OUTPUT, pdf);
   });
 
-  it("renders both stores side by side for the selected day", async () => {
+  it("renders both stores side by side on a landscape page for the selected day", async () => {
     const pdf = await renderKitchenDailyMenuPdf({
       menu,
       orders: [completeOrder("boavista"), completeOrder("matosinhos", 1)],
