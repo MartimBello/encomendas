@@ -3,7 +3,7 @@
 import { writeFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import type { WeeklyMenuOrder, WeeklyMenuOrderItem } from "@/lib/domain";
-import { renderWeeklyMenuOrderPdf, weeklyMenuQuantityLabel } from "@/lib/weekly-menu-order-pdf";
+import { renderKitchenWeeklyMenuPdf, renderWeeklyMenuOrderPdf, weeklyMenuQuantityLabel } from "@/lib/weekly-menu-order-pdf";
 import { weeklyMenuSchema } from "@/lib/weekly-menu-schema";
 
 const menu = weeklyMenuSchema.parse({
@@ -70,12 +70,13 @@ function item(overrides: Partial<WeeklyMenuOrderItem> = {}): WeeklyMenuOrderItem
   };
 }
 
-function completeOrder(): WeeklyMenuOrder {
+function completeOrder(storeId = "store", modeOffset = 0): WeeklyMenuOrder {
   let position = 0;
   const items = menu.dias.flatMap((day) => menu.categorias.flatMap((category) => (day.pratos[category.key] ?? []).map((dishName) => {
-    const mode = position % 4;
+    const mode = (position + modeOffset) % 4;
     const current = item({
-      id: `item-${position}`,
+      id: `item-${storeId}-${position}`,
+      order_id: `order-${storeId}`,
       day_key: day.dia,
       day_label: day.diaLabel,
       category_key: category.key,
@@ -92,8 +93,8 @@ function completeOrder(): WeeklyMenuOrder {
     return current;
   })));
   return {
-    id: "order",
-    store_id: "store",
+    id: `order-${storeId}`,
+    store_id: storeId,
     reference_date: menu.dataReferencia,
     menu_title: menu.ementa,
     source_updated_at: menu.ultimaAtualizacao,
@@ -124,5 +125,21 @@ describe("weekly menu order PDF", () => {
     expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
     expect(pdf.length).toBeGreaterThan(20_000);
     if (process.env.WEEKLY_MENU_PDF_OUTPUT) await writeFile(process.env.WEEKLY_MENU_PDF_OUTPUT, pdf);
+  });
+
+  it("renders both stores side by side on one compact kitchen PDF", async () => {
+    const pdf = await renderKitchenWeeklyMenuPdf({
+      menu,
+      orders: [completeOrder("boavista"), completeOrder("matosinhos", 1)],
+      stores: [
+        { id: "boavista", name: "Loja da Boavista" },
+        { id: "matosinhos", name: "Loja de Matosinhos" },
+      ],
+      generatedAt: "2026-11-30T11:30:00Z",
+    });
+
+    expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
+    expect(pdf.length).toBeGreaterThan(20_000);
+    if (process.env.KITCHEN_WEEKLY_MENU_PDF_OUTPUT) await writeFile(process.env.KITCHEN_WEEKLY_MENU_PDF_OUTPUT, pdf);
   });
 });
