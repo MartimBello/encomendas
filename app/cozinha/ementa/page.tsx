@@ -35,6 +35,6 @@ export default async function KitchenWeeklyMenuPage() {
   return <>
     <WeeklyMenuAutoRefresh />
     <PageHeader title="Ementa das lojas" description="Consulte as quantidades de cada dia, mantendo a encomenda de cada loja separada." />
-    <KitchenWeeklyMenu key={data.menu.dataReferencia} menu={data.menu} orders={data.orders} stores={data.stores} />
+    <KitchenWeeklyMenu key={data.menu.dataReferencia} menu={data.menu} orders={data.orders} stores={data.stores} printPath="/cozinha/ementa/pdf" />
   </>;
 }
