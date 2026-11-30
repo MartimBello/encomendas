@@ -3,7 +3,7 @@
 import { writeFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import type { WeeklyMenuOrder, WeeklyMenuOrderItem } from "@/lib/domain";
-import { renderKitchenWeeklyMenuPdf, renderWeeklyMenuOrderPdf, weeklyMenuQuantityLabel } from "@/lib/weekly-menu-order-pdf";
+import { renderKitchenDailyMenuPdf, renderWeeklyMenuOrderPdf, weeklyMenuQuantityLabel } from "@/lib/weekly-menu-order-pdf";
 import { weeklyMenuSchema } from "@/lib/weekly-menu-schema";
 
 const menu = weeklyMenuSchema.parse({
@@ -127,14 +127,15 @@ describe("weekly menu order PDF", () => {
     if (process.env.WEEKLY_MENU_PDF_OUTPUT) await writeFile(process.env.WEEKLY_MENU_PDF_OUTPUT, pdf);
   });
 
-  it("renders both stores side by side on one compact kitchen PDF", async () => {
-    const pdf = await renderKitchenWeeklyMenuPdf({
+  it("renders both stores side by side for the selected day", async () => {
+    const pdf = await renderKitchenDailyMenuPdf({
       menu,
       orders: [completeOrder("boavista"), completeOrder("matosinhos", 1)],
       stores: [
         { id: "boavista", name: "Loja da Boavista" },
         { id: "matosinhos", name: "Loja de Matosinhos" },
       ],
+      dayKey: "segunda",
       generatedAt: "2026-11-30T11:30:00Z",
     });
 

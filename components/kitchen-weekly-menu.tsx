@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { Check, Clock3, Store, UtensilsCrossed } from "lucide-react";
+import { Check, Clock3, Printer, Store, UtensilsCrossed } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/empty-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -59,7 +61,10 @@ export function KitchenWeeklyMenu({ menu, orders, stores }: { menu: WeeklyMenu; 
       </div>
     </div>
 
-    <div><h2 className="text-xl font-semibold">{selected.diaLabel}</h2><p className="text-sm text-muted-foreground">{dateForDay(menu.dataReferencia, selectedDay)} · encomendas separadas por loja</p></div>
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div><h2 className="text-xl font-semibold">{selected.diaLabel}</h2><p className="text-sm text-muted-foreground">{dateForDay(menu.dataReferencia, selectedDay)} · encomendas separadas por loja</p></div>
+      <Button asChild><Link href={`/cozinha/ementa/pdf?dia=${encodeURIComponent(selected.dia)}`} target="_blank" rel="noreferrer"><Printer />Imprimir este dia</Link></Button>
+    </div>
 
     {stores.length ? <div className="grid items-start gap-4 xl:grid-cols-2">
       {stores.map((store) => {

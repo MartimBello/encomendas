@@ -34,6 +34,7 @@ export type KitchenWeeklyMenuPdfInput = {
   menu: WeeklyMenu;
   orders: WeeklyMenuOrder[];
   stores: Pick<Location, "id" | "name">[];
+  dayKey: string;
   generatedAt: string;
 };
 
@@ -212,49 +213,6 @@ function kitchenRowHeight(
   ) + 4);
 }
 
-function kitchenDayHeight(
-  doc: PDFKit.PDFDocument,
-  menu: WeeklyMenu,
-  day: PdfDay,
-  stores: KitchenWeeklyMenuPdfInput["stores"],
-  itemsByStore: Map<string, Map<string, WeeklyMenuOrderItem>>,
-  columnWidth: number,
-  fontSize: number,
-) {
-  const storeWidth = Math.min(62, columnWidth * 0.45 / Math.max(1, stores.length));
-  const dishWidth = columnWidth - storeWidth * stores.length;
-  let height = 33;
-  for (const category of menu.categorias) {
-    const dishes = day.pratos[category.key] ?? [];
-    if (!dishes.length) continue;
-    height += 13;
-    for (const dishName of dishes) {
-      const key = itemKey(day.dia, category.key, dishName);
-      const quantities = stores.map((store) => compactQuantityLabel(itemsByStore.get(store.id)?.get(key)));
-      height += kitchenRowHeight(doc, dishName, quantities, dishWidth, storeWidth, fontSize);
-    }
-  }
-  return height;
-}
-
-function fittingKitchenFontSize(
-  doc: PDFKit.PDFDocument,
-  menu: WeeklyMenu,
-  columns: PdfDay[][],
-  stores: KitchenWeeklyMenuPdfInput["stores"],
-  itemsByStore: Map<string, Map<string, WeeklyMenuOrderItem>>,
-  columnWidth: number,
-  availableHeight: number,
-) {
-  for (let fontSize = 7; fontSize >= 4.5; fontSize -= 0.25) {
-    const tallest = Math.max(...columns.map((days) => days.reduce((total, day, index) => (
-      total + kitchenDayHeight(doc, menu, day, stores, itemsByStore, columnWidth, fontSize) + (index > 0 ? 8 : 0)
-    ), 0)));
-    if (tallest <= availableHeight) return fontSize;
-  }
-  return 4.5;
-}
-
 function storeLabel(name: string) {
   return name.replace(/^Loja (?:da|de|do|das|dos) /i, "").replace(/^Loja /i, "");
 }
@@ -271,47 +229,47 @@ function drawKitchenDay(
   columnWidth: number,
   fontSize: number,
 ) {
-  const storeWidth = Math.min(62, columnWidth * 0.45 / Math.max(1, stores.length));
+  const storeWidth = Math.min(90, columnWidth * 0.48 / Math.max(1, stores.length));
   const dishWidth = columnWidth - storeWidth * stores.length;
-  doc.roundedRect(x, y, columnWidth, 21, 3).fill(palette.primary);
-  doc.fillColor(palette.paper).font("NotoBold").fontSize(8).text(
+  doc.roundedRect(x, y, columnWidth, 26, 3).fill(palette.primary);
+  doc.fillColor(palette.paper).font("NotoBold").fontSize(10).text(
     printable(day.diaLabel.replace("-feira", "")),
     x + 6,
-    y + 6,
+    y + 7,
     { width: dishWidth - 10, lineBreak: false },
   );
-  doc.font("Noto").fontSize(7).text(dateLabel(menu.dataReferencia, dayIndex), x + dishWidth, y + 6.5, {
+  doc.font("Noto").fontSize(8).text(dateLabel(menu.dataReferencia, dayIndex), x + dishWidth, y + 8, {
     width: columnWidth - dishWidth - 6,
     align: "right",
     lineBreak: false,
   });
-  let cursorY = y + 21;
-  doc.rect(x, cursorY, dishWidth, 12).fillAndStroke(palette.paper, palette.border);
-  doc.fillColor(palette.muted).font("NotoBold").fontSize(5.5).text("PRATO", x + 4, cursorY + 3.5, {
+  let cursorY = y + 26;
+  doc.rect(x, cursorY, dishWidth, 18).fillAndStroke(palette.paper, palette.border);
+  doc.fillColor(palette.muted).font("NotoBold").fontSize(7).text("PRATO", x + 5, cursorY + 5.5, {
     width: dishWidth - 8,
     lineBreak: false,
   });
   stores.forEach((store, storeIndex) => {
     const storeX = x + dishWidth + storeIndex * storeWidth;
-    doc.rect(storeX, cursorY, storeWidth, 12).fillAndStroke(palette.paper, palette.border);
-    doc.fillColor(palette.muted).font("NotoBold").fontSize(5.2).text(printable(storeLabel(store.name)), storeX + 3, cursorY + 3.5, {
+    doc.rect(storeX, cursorY, storeWidth, 18).fillAndStroke(palette.paper, palette.border);
+    doc.fillColor(palette.muted).font("NotoBold").fontSize(7).text(printable(storeLabel(store.name)), storeX + 3, cursorY + 5.5, {
       width: storeWidth - 6,
       align: "center",
       ellipsis: true,
       lineBreak: false,
     });
   });
-  cursorY += 12;
+  cursorY += 18;
 
   for (const category of menu.categorias) {
     const dishes = day.pratos[category.key] ?? [];
     if (!dishes.length) continue;
-    doc.rect(x, cursorY, columnWidth, 13).fillAndStroke(palette.soft, palette.border);
-    doc.fillColor(palette.ink).font("NotoBold").fontSize(6.2).text(printable(category.label.toUpperCase()), x + 5, cursorY + 3.5, {
+    doc.rect(x, cursorY, columnWidth, 18).fillAndStroke(palette.soft, palette.border);
+    doc.fillColor(palette.ink).font("NotoBold").fontSize(7.5).text(printable(category.label.toUpperCase()), x + 6, cursorY + 5, {
       width: columnWidth - 10,
       lineBreak: false,
     });
-    cursorY += 13;
+    cursorY += 18;
 
     for (const dishName of dishes) {
       const key = itemKey(day.dia, category.key, dishName);
@@ -414,15 +372,18 @@ export async function renderWeeklyMenuOrderPdf({ menu, order, storeName, storeAd
   return result;
 }
 
-export async function renderKitchenWeeklyMenuPdf({ menu, orders, stores, generatedAt }: KitchenWeeklyMenuPdfInput) {
+export async function renderKitchenDailyMenuPdf({ menu, orders, stores, dayKey, generatedAt }: KitchenWeeklyMenuPdfInput) {
+  const dayIndex = menu.dias.findIndex((day) => day.dia === dayKey);
+  if (dayIndex < 0) throw new Error("Dia da ementa inválido.");
+  const day = menu.dias[dayIndex];
   const doc = new PDFDocument({
     autoFirstPage: false,
     compress: true,
-    layout: "landscape",
+    layout: "portrait",
     margin,
     size: "A4",
     info: {
-      Title: "Ementa semanal - encomendas das lojas",
+      Title: `Ementa do dia - ${day.diaLabel}`,
       Author: "Encomendas",
       Subject: menu.ementa,
     },
@@ -439,21 +400,21 @@ export async function renderKitchenWeeklyMenuPdf({ menu, orders, stores, generat
     new Map((order.items ?? []).map((item) => [itemKey(item.day_key, item.category_key, item.dish_name), item])),
   ]));
 
-  doc.fillColor(palette.ink).font("NotoBold").fontSize(17).text("Ementa semanal - encomendas das lojas", margin, margin, {
-    width: pageWidth - margin * 2 - 220,
+  doc.fillColor(palette.ink).font("NotoBold").fontSize(17).text(`Ementa do dia - ${printable(day.diaLabel)}`, margin, margin, {
+    width: pageWidth - margin * 2 - 180,
     lineBreak: false,
   });
   doc.fillColor(palette.primary).fontSize(10).text(`${orders.length} de ${stores.length} lojas enviaram a encomenda`, margin, margin + 24, {
-    width: pageWidth - margin * 2 - 220,
+    width: pageWidth - margin * 2 - 180,
     lineBreak: false,
   });
-  doc.fillColor(palette.ink).font("NotoBold").fontSize(9).text(printable(menu.ementa), pageWidth - margin - 220, margin + 1, {
-    width: 220,
+  doc.fillColor(palette.ink).font("NotoBold").fontSize(9).text(printable(menu.ementa), pageWidth - margin - 180, margin + 1, {
+    width: 180,
     align: "right",
     lineBreak: false,
   });
-  doc.fillColor(palette.muted).font("Noto").fontSize(7).text(`Gerado em ${dateTimeLabel(generatedAt)}`, pageWidth - margin - 220, margin + 20, {
-    width: 220,
+  doc.fillColor(palette.muted).font("Noto").fontSize(7).text(`Gerado em ${dateTimeLabel(generatedAt)}`, pageWidth - margin - 180, margin + 20, {
+    width: 180,
     align: "right",
     lineBreak: false,
   });
@@ -462,20 +423,7 @@ export async function renderKitchenWeeklyMenuPdf({ menu, orders, stores, generat
 
   const contentTop = ruleY + 9;
   const footerTop = pageHeight - margin - 12;
-  const availableHeight = footerTop - contentTop;
-  const columnCount = Math.min(3, Math.max(1, Math.ceil(menu.dias.length / 2)));
-  const columns = splitDays(menu.dias, columnCount);
-  const columnWidth = (pageWidth - margin * 2 - columnGap * (columnCount - 1)) / columnCount;
-  const fontSize = fittingKitchenFontSize(doc, menu, columns, stores, itemsByStore, columnWidth, availableHeight);
-
-  columns.forEach((days, columnIndex) => {
-    const x = margin + columnIndex * (columnWidth + columnGap);
-    let y = contentTop;
-    for (const day of days) {
-      const dayIndex = menu.dias.indexOf(day);
-      y = drawKitchenDay(doc, menu, day, dayIndex, stores, itemsByStore, x, y, columnWidth, fontSize) + 8;
-    }
-  });
+  drawKitchenDay(doc, menu, day, dayIndex, stores, itemsByStore, margin, contentTop, pageWidth - margin * 2, 9);
 
   doc.moveTo(margin, footerTop - 4).lineTo(pageWidth - margin, footerTop - 4).strokeColor(palette.border).lineWidth(0.6).stroke();
   doc.fillColor(palette.muted).font("Noto").fontSize(6.5).text("P/M: caixas pequenas/médias · Px: Pirex · un.: unidades · Não: não necessário · -: por decidir", margin, footerTop, {

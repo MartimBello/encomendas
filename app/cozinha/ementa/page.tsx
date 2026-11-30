@@ -1,4 +1,4 @@
-import { AlertCircle, Printer, RefreshCw } from "lucide-react";
+import { AlertCircle, RefreshCw } from "lucide-react";
 import { KitchenWeeklyMenu } from "@/components/kitchen-weekly-menu";
 import { WeeklyMenuAutoRefresh } from "@/components/weekly-menu-auto-refresh";
 import { PageHeader } from "@/components/page-header";
@@ -34,11 +34,7 @@ export default async function KitchenWeeklyMenuPage() {
 
   return <>
     <WeeklyMenuAutoRefresh />
-    <PageHeader
-      title="Ementa das lojas"
-      description="Consulte as quantidades de cada dia, mantendo a encomenda de cada loja separada."
-      actions={<Button asChild size="lg"><a href="/cozinha/ementa/pdf" target="_blank" rel="noreferrer"><Printer />Imprimir PDF</a></Button>}
-    />
+    <PageHeader title="Ementa das lojas" description="Consulte as quantidades de cada dia, mantendo a encomenda de cada loja separada." />
     <KitchenWeeklyMenu key={data.menu.dataReferencia} menu={data.menu} orders={data.orders} stores={data.stores} />
   </>;
 }
