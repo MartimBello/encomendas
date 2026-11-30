@@ -379,7 +379,7 @@ export async function renderKitchenDailyMenuPdf({ menu, orders, stores, dayKey, 
   const doc = new PDFDocument({
     autoFirstPage: false,
     compress: true,
-    layout: "portrait",
+    layout: "landscape",
     margin,
     size: "A4",
     info: {
