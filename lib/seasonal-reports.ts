@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Order, OrderItem, SeasonalCampaign } from "@/lib/domain";
 import { formatDate, formatDateTime, pickupSlotParts } from "@/lib/dates";
-import { formatCurrency, formatProductName, formatQuantity, orderRevenueEstimate } from "@/lib/utils";
+import { formatCurrency, formatItemQuantity, formatProductName, formatQuantity, orderRevenueEstimate } from "@/lib/utils";
 
 export const reportModes = ["order_sheets", "product_totals"] as const;
 export type SeasonalReportMode = (typeof reportModes)[number];
@@ -219,7 +219,7 @@ function buildProductSections(orders: Order[], definition: SeasonalReportDefinit
         product: string;
         quantity: number;
         unit: string;
-        orders: Map<string, { clientName: string; quantity: number }>;
+        orders: Map<string, { clientName: string; quantity: number; unitWeights: number[]; unitWeightLabel: string }>;
       }>();
       for (const { order, item } of group.lines) {
         const name = productName(item);
@@ -230,8 +230,11 @@ function buildProductSections(orders: Order[], definition: SeasonalReportDefinit
         const perOrder = total.orders.get(order.id) ?? {
           clientName: order.revision?.customer_name ?? "Dados anonimizados",
           quantity: 0,
+          unitWeights: [],
+          unitWeightLabel: item.unit_weight_label?.trim() || "kg",
         };
         perOrder.quantity += Number(item.quantity);
+        perOrder.unitWeights.push(...(item.unit_weights ?? []).map(Number));
         total.orders.set(order.id, perOrder);
         totals.set(totalKey, total);
       }
@@ -243,7 +246,12 @@ function buildProductSections(orders: Order[], definition: SeasonalReportDefinit
           orderQuantities: [...total.orders].map(([orderId, entry]) => ({
             orderId,
             clientName: entry.clientName,
-            quantity: `${formatQuantity(entry.quantity)} ${total.unit}`,
+            quantity: formatItemQuantity({
+              quantity: entry.quantity,
+              unit_label: total.unit,
+              unit_weights: entry.unitWeights,
+              unit_weight_label: entry.unitWeightLabel,
+            }),
           })),
         }))
         .sort((left, right) => left.product.localeCompare(right.product, "pt", { numeric: true }));
