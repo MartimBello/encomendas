@@ -82,8 +82,7 @@ function orderHeader(doc: PDFKit.PDFDocument, report: SeasonalReportView, sheet:
     infoCell(doc, "Morada de entrega", sheet.deliveryAddress, margin, doc.y, available);
     doc.y += 54;
   }
-  infoCell(doc, "Loja de origem", sheet.orderingStore, margin, doc.y, half);
-  infoCell(doc, "Total", sheet.estimatedRevenue, margin + half + 18, doc.y, half);
+  infoCell(doc, "Loja de origem", sheet.orderingStore, margin, doc.y, available);
   doc.y += 54;
 }
 
@@ -263,13 +262,13 @@ export async function renderSeasonalReportPdf(report: SeasonalReportView) {
     report.orderSheets.forEach((sheet) => drawOrderSheet(doc, report, sheet));
   } else {
     doc.addPage();
-    documentHeader(doc, report.title, report.generatedAt, `${report.summary} · ${report.revenueSummary}`);
+    documentHeader(doc, report.title, report.generatedAt, report.summary);
     for (const section of report.productSections) drawProductSection(doc, report, section);
   }
 
   if (!report.rowCount) {
     doc.addPage();
-    documentHeader(doc, report.title, report.generatedAt, `${report.summary} · ${report.revenueSummary}`);
+    documentHeader(doc, report.title, report.generatedAt, report.summary);
     doc.roundedRect(margin, doc.y, doc.page.width - margin * 2, 70, 6).fillAndStroke(palette.soft, palette.border);
     doc.fillColor(palette.ink).font("NotoBold").fontSize(12).text("Sem resultados", margin + 12, doc.y + 15);
     doc.fillColor(palette.muted).font("Noto").fontSize(9).text("Não existem encomendas aceites para esta exportação.", margin + 12, doc.y + 36);

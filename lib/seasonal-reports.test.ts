@@ -157,12 +157,13 @@ describe("seasonal export building", () => {
     expect(report.productSections.flatMap((section) => section.rows).some((row) => row.product.includes("Bacalhau"))).toBe(false);
   });
 
-  it("lists the quantity from each order with the customer name when sums are disabled", () => {
+  it("lists each order's quantity and associated unit weights with the customer name when sums are disabled", () => {
     const second = order({
       id: "70000000-0000-4000-8000-000000000008",
       number: "SAZ-008",
       customerName: "Manuel Silva",
       quantity: 1,
+      weights: [4],
     });
     const definition = { ...defaultSeasonalReportDefinition("product-totals"), productAggregation: "order_list" as const };
     const report = buildSeasonalReport(campaign, [order(), second], definition);
@@ -170,8 +171,8 @@ describe("seasonal export building", () => {
     expect(report.productSections[0].rows[0]).toMatchObject({
       product: "Peru · Recheado",
       orderQuantities: [
-        { clientName: "Joana Coração", quantity: "2 un." },
-        { clientName: "Manuel Silva", quantity: "1 un." },
+        { clientName: "Joana Coração", quantity: "2 un. · 3,2 kg, 3,5 kg" },
+        { clientName: "Manuel Silva", quantity: "1 un. · 4 kg" },
       ],
     });
   });
