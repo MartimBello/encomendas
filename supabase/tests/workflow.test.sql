@@ -1,5 +1,5 @@
 begin;
-select plan(47);
+select plan(49);
 truncate table public.orders cascade;
 
 update public.products
@@ -36,7 +36,7 @@ select throws_ok(
 select lives_ok(
   $$ select public.create_order(
     '550e8400-e29b-41d4-a716-446655440099',
-    'Cliente Teste', 'cliente@example.pt', '912345678',
+    'João Gonçalves', 'cliente@example.pt', '912345678',
     '10000000-0000-4000-8000-000000000003',
     ((date_trunc('week', now() at time zone 'Europe/Lisbon') + interval '2 weeks 10 hours') at time zone 'Europe/Lisbon'),
     '',
@@ -53,11 +53,13 @@ select is((select count(*)::integer from public.order_events where event_type = 
 select is((select count(*)::integer from public.notification_outbox where kind = 'new_order'), 1, 'new order push is queued');
 select is((select count(*)::integer from public.order_items), 2, 'different variations of the same product create separate order lines');
 select is((select string_agg(variation_name, ', ' order by variation_name) from public.order_items), 'Com recheio, Sem recheio', 'regular order lines snapshot their selected variations');
+select is((select count(*)::integer from public.search_orders('joao goncalves')), 1, 'order search ignores accents in the query');
+select is((select count(*)::integer from public.search_orders('JOÃO GONÇALVES')), 1, 'order search remains case insensitive with accents');
 
 select is(
   public.create_order(
     '550e8400-e29b-41d4-a716-446655440099',
-    'Cliente Teste', 'cliente@example.pt', '912345678',
+    'João Gonçalves', 'cliente@example.pt', '912345678',
     '10000000-0000-4000-8000-000000000003',
     ((date_trunc('week', now() at time zone 'Europe/Lisbon') + interval '2 weeks 10 hours') at time zone 'Europe/Lisbon'),
     '',
