@@ -20,6 +20,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FulfillmentFields } from "@/components/fulfillment-fields";
+import { OrderEntrySummary } from "@/components/order-entry-summary";
 
 type SelectedItem = { quantity: number; unit_weights: number[]; note: string };
 
@@ -56,13 +57,20 @@ export function SeasonalOrderForm({ campaign, settings, orderId, initial }: { ca
   const selectedWindow = slots.find((slot) => slot.id === pickupWindowId);
   const pickupTimes = selectedWindow ? buildPickupTimes(selectedWindow.pickup_date, selectedWindow.opens_at, selectedWindow.closes_at, selectedWindow.slot_minutes) : [];
   const deliveryTimes = [...new Map(dateWindows.flatMap((slot) => buildPickupTimes(slot.pickup_date, slot.opens_at, slot.closes_at, slot.slot_minutes).map((time) => ({ ...time, slotId: slot.id }))).map((time) => [time.value, time])).values()];
-  const revenueLines = productChoices.flatMap(({ product, variation, key }) => {
+  const summaryLines = productChoices.flatMap(({ product, variation, key }) => {
     const item = items[key];
-    return item?.quantity > 0 ? [estimateLineTotalCents(product, item.quantity, item.unit_weights, variation)] : [];
+    return item?.quantity > 0 ? [{
+      key,
+      name: product.name,
+      variation,
+      quantity: item.quantity,
+      unitLabel: product.unit_label,
+      unitWeights: item.unit_weights,
+      unitWeightLabel: product.unit_weight_label,
+      note: item.note,
+      lineTotalCents: estimateLineTotalCents(product, item.quantity, item.unit_weights, variation),
+    }] : [];
   });
-  const pricedRevenue = revenueLines.filter((value): value is number => value !== null);
-  const estimatedRevenue = pricedRevenue.length ? pricedRevenue.reduce((total, value) => total + value, 0) : null;
-  const revenueComplete = pricedRevenue.length === revenueLines.length;
 
   function changeQuantity(key: string, minimum: number, step: number, direction: 1 | -1, unitWeights = false) {
     setItems((current) => {
@@ -133,9 +141,8 @@ export function SeasonalOrderForm({ campaign, settings, orderId, initial }: { ca
       {!products.length && <p className="text-sm text-muted-foreground">Esta campanha ainda não tem artigos disponíveis.</p>}
     </CardContent></Card>
 
-    <Card><CardHeader><CardTitle>Receita estimada</CardTitle></CardHeader><CardContent><p className="text-2xl font-semibold">{estimatedRevenue === null ? "Sem preços definidos" : formatCurrency(estimatedRevenue)}</p>{estimatedRevenue !== null && !revenueComplete && <p className="mt-1 text-sm text-muted-foreground">Estimativa parcial: existem artigos sem preço definido.</p>}</CardContent></Card>
-
     <Card><CardHeader><CardTitle>Observações gerais</CardTitle></CardHeader><CardContent><Label htmlFor="season-general-notes">Notas {settings.general_notes_required ? "*" : ""}</Label><Textarea id="season-general-notes" name="general_notes" defaultValue={initial?.general_notes ?? ""} required={settings.general_notes_required} maxLength={2000} /></CardContent></Card>
+    <OrderEntrySummary lines={summaryLines} />
     <Button size="lg" className="w-full sm:w-auto" disabled={pending || !products.length || !slots.length || !pickupWindowId || !pickupAt || (fulfillmentType === "delivery" && deliveryAddress.trim().length < 5)}>{pending ? <LoaderCircle className="animate-spin" /> : <Send />}{orderId ? "Guardar alterações" : "Enviar encomenda sazonal"}</Button>
   </form>;
 }
