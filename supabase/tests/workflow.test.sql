@@ -1,5 +1,5 @@
 begin;
-select plan(49);
+select plan(50);
 truncate table public.orders cascade;
 
 update public.products
@@ -204,6 +204,21 @@ select lives_ok(
 select is((select pickup_store_id from public.orders where idempotency_key = '550e8400-e29b-41d4-a716-446655440098'), null::uuid, 'delivery order has no pickup store');
 select is((select pickup_store_id from public.order_revisions where order_id = (select id from public.orders where idempotency_key = '550e8400-e29b-41d4-a716-446655440098')), null::uuid, 'delivery revision has no pickup store');
 
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-00000000a001","role":"authenticated"}';
+select lives_ok(
+  $$ select public.submit_order_revision(
+    (select id from public.orders where idempotency_key = '550e8400-e29b-41d4-a716-446655440098'),
+    'Cliente Entrega Revisto', 'entrega@example.pt', '912345678',
+    null,
+    ((date_trunc('week', now() at time zone 'Europe/Lisbon') + interval '2 weeks 10 hours') at time zone 'Europe/Lisbon'),
+    '',
+    '[{"product_id":"30000000-0000-4000-8000-000000000001","variation":"Com recheio","quantity":1,"note":""}]'::jsonb,
+    'delivery', 'Rua das Flores, 10, Porto'
+  ) $$,
+  'admin can revise a delivery order using its origin store schedule'
+);
+
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-00000000a002","role":"authenticated"}';
 select lives_ok(
   $$ select public.create_order(
     '550e8400-e29b-41d4-a716-446655440102',

@@ -127,6 +127,41 @@ test("kitchen and admin accounts are routed to their workspaces", async ({ brows
   await admin.close();
 });
 
+test("admin can edit an order from any store", async ({ page, browser }, testInfo) => {
+  await login(page, "loja@encomendas.local");
+  await page.goto("/loja/encomendas/nova");
+  await page.getByLabel("Nome do cliente").fill(`Cliente admin ${testInfo.project.name}`);
+  await page.getByLabel("Telefone").fill("912345678");
+  await page.getByRole("radio", { name: "Entrega em casa" }).click();
+  await page.getByLabel("Morada de entrega").fill("Rua das Flores, 10, 4000-001 Porto");
+  await page.getByLabel("Data de entrega").click();
+  await page.locator('[data-slot="calendar"] button[data-day]:not([disabled])').first().click();
+  await page.getByLabel("Hora de entrega").click();
+  await page.getByRole("option").first().click();
+  await page.getByLabel("Nome do cliente").fill(`Cliente admin ${testInfo.project.name}`);
+  await page.getByLabel("Telefone").fill("912345678");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: /Bacalhau com natas/ }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Enviar à cozinha" }).click();
+  await expect(page).toHaveURL(/\/loja\/encomendas\/[0-9a-f-]+$/);
+  const orderId = page.url().split("/").pop()!;
+
+  const admin = await browser.newPage();
+  await login(admin, "admin@encomendas.local");
+  await admin.goto(`/admin/encomendas/${orderId}`);
+  await admin.getByRole("link", { name: "Editar" }).click();
+  await expect(admin).toHaveURL(`/admin/encomendas/${orderId}/editar`);
+  await admin.getByLabel("Nome do cliente").fill(`Revisto por admin ${testInfo.project.name}`);
+  await admin.getByRole("button", { name: "Continuar" }).click();
+  await admin.getByRole("button", { name: "Continuar" }).click();
+  await admin.getByRole("button", { name: "Enviar revisão" }).click();
+  await expect(admin).toHaveURL(`/admin/encomendas/${orderId}`);
+  await expect(admin.getByText(`Revisto por admin ${testInfo.project.name}`, { exact: true })).toBeVisible();
+  await expect(admin.getByText(/^Versão 2 ·/).first()).toBeVisible();
+  await admin.close();
+});
+
 test("seasonal campaigns expose their special menu and pickup ranges", async ({ browser }, testInfo) => {
   test.setTimeout(300_000);
   const productName = `Produto Playwright ${testInfo.project.name}`;
@@ -315,7 +350,15 @@ test("seasonal campaigns expose their special menu and pickup ranges", async ({ 
   await reportingAdmin.goto("/admin/encomendas");
   await reportingAdmin.getByLabel("Pesquisar encomendas").fill(seasonalCustomer);
   await reportingAdmin.getByRole("button", { name: "Pesquisar" }).click();
-  await expect(reportingAdmin.getByRole("row").filter({ hasText: seasonalOrderNumber })).toContainText("Sazonal");
+  const adminOrderRow = reportingAdmin.getByRole("row").filter({ hasText: seasonalOrderNumber });
+  await expect(adminOrderRow).toContainText("Sazonal");
+  await adminOrderRow.getByRole("link", { name: "Ver" }).click();
+  await reportingAdmin.getByRole("link", { name: "Editar" }).click();
+  await expect(reportingAdmin).toHaveURL(/\/admin\/encomendas\/[0-9a-f-]+\/editar$/);
+  await expect(reportingAdmin.getByRole("heading", { name: /Editar (ENC|SAZ)-/ })).toBeVisible();
+  await reportingAdmin.getByRole("button", { name: "Guardar alterações" }).click();
+  await expect(reportingAdmin).toHaveURL(/\/admin\/encomendas\/[0-9a-f-]+$/);
+  await expect(reportingAdmin.getByText(/^Versão 3 ·/).first()).toBeVisible();
   await reportingAdmin.goto("/admin/sazonais/40000000-0000-4000-8000-000000000001/relatorios?preset=order-sheets");
   await expect(reportingAdmin.getByRole("heading", { name: /Relatórios · Natal/ })).toBeVisible();
   const reportOrderHeading = reportingAdmin.getByRole("heading", { name: `Encomenda ${seasonalOrderNumber}` });
