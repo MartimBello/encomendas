@@ -30,7 +30,7 @@ function initialItems(initial?: OrderRevision) {
   return Object.fromEntries((initial?.items ?? []).flatMap((item) => item.seasonal_product_id ? [[itemKey(item.seasonal_product_id, item.variation_name || ""), { quantity: Number(item.quantity), unit_weights: item.unit_weights?.map(Number) ?? [], note: item.item_note || "" }]] : [])) as Record<string, SelectedItem>;
 }
 
-export function SeasonalOrderForm({ campaign, settings, orderId, initial }: { campaign: SeasonalCampaign; settings: OrderingSettings; orderId?: string; initial?: OrderRevision }) {
+export function SeasonalOrderForm({ campaign, settings, orderId, initial, detailRoute = "/loja/encomendas" }: { campaign: SeasonalCampaign; settings: OrderingSettings; orderId?: string; initial?: OrderRevision; detailRoute?: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const products = (campaign.products ?? []).filter((product) => product.active).sort((a, b) => (a.category?.position ?? Number.MAX_SAFE_INTEGER) - (b.category?.position ?? Number.MAX_SAFE_INTEGER) || a.position - b.position).map((product) => product.quantity_mode === "selection" ? { ...product, unit_label: "×" } : product);
@@ -109,7 +109,7 @@ export function SeasonalOrderForm({ campaign, settings, orderId, initial }: { ca
       const result = orderId ? await reviseSeasonalOrderAction(payload) : await createSeasonalOrderAction(payload);
       if (!result.ok) { toast.error(result.message); return; }
       if (!orderId) { setItems({}); setPickupDate(undefined); setPickupWindowId(""); setPickupAt(""); setFulfillmentType("pickup"); setDeliveryAddress(""); idempotencyKey.current = null; }
-      toast.success(result.message); router.push(`/loja/encomendas/${result.data?.orderId}`); router.refresh();
+      toast.success(result.message); router.push(`${detailRoute}/${result.data?.orderId}`); router.refresh();
     });
   }
 

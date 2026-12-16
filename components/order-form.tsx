@@ -64,7 +64,7 @@ function formatProductPrice(product: Product, variation: string) {
   return `${formatCurrency(price)} / ${unit}`;
 }
 
-export function OrderForm({ locations, products, windows, settings, orderingStoreId, orderId, initial }: { locations: Location[]; products: Product[]; windows: PickupWindow[]; settings: OrderingSettings; orderingStoreId: string; orderId?: string; initial?: OrderRevision }) {
+export function OrderForm({ locations, products, windows, settings, orderingStoreId, orderId, initial, detailRoute = "/loja/encomendas" }: { locations: Location[]; products: Product[]; windows: PickupWindow[]; settings: OrderingSettings; orderingStoreId: string; orderId?: string; initial?: OrderRevision; detailRoute?: string }) {
   const router = useRouter();
   const storageKey = `encomendas:draft:${orderId || "new"}`;
   const [step, setStep] = useState(1);
@@ -188,7 +188,7 @@ export function OrderForm({ locations, products, windows, settings, orderingStor
       sessionStorage.removeItem(storageKey);
       if (!orderId) { setDraft(makeDraft()); setStep(1); }
       toast.success(result.message);
-      router.push(`/loja/encomendas/${result.data?.orderId}`);
+      router.push(`${detailRoute}/${result.data?.orderId}`);
       router.refresh();
     });
   }

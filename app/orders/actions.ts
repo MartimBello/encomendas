@@ -79,6 +79,8 @@ export async function reviseSeasonalOrderAction(payload: SeasonalOrderPayload): 
   revalidatePath("/loja/sazonais");
   revalidatePath("/cozinha/sazonais");
   revalidatePath(`/loja/encomendas/${parsed.data.order_id}`);
+  revalidatePath("/admin/encomendas");
+  revalidatePath(`/admin/encomendas/${parsed.data.order_id}`);
   await nudgeNotificationWorker();
   return { ok: true, data: { orderId: parsed.data.order_id }, message: "Encomenda sazonal atualizada e confirmada." };
 }
@@ -103,6 +105,8 @@ export async function reviseOrderAction(payload: OrderPayload): Promise<ActionRe
   if (error) return { ok: false, message: databaseError(error) };
   revalidatePath("/loja/encomendas");
   revalidatePath(`/loja/encomendas/${parsed.data.order_id}`);
+  revalidatePath("/admin/encomendas");
+  revalidatePath(`/admin/encomendas/${parsed.data.order_id}`);
   await nudgeNotificationWorker();
   return { ok: true, data: { orderId: parsed.data.order_id }, message: "Revisão enviada para nova aceitação." };
 }
