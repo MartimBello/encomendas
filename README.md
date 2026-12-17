@@ -51,6 +51,7 @@ Estas credenciais existem apenas no seed local e nunca devem ser utilizadas em p
 - Cancelamento imediato, email ao cliente e reconhecimento obrigatório da cozinha quando o pedido já estava aceite.
 - Fila Realtime, alarme repetido a cada 10 segundos, estado de ligação e PWA/Web Push.
 - Outbox transacional processada pela Edge Function `process-notifications`, com Resend, Web Push, idempotência e retry exponencial.
+- Webhook WhatsApp autenticado, com arquivo idempotente de mensagens recebidas e histórico/estado de entrega de mensagens enviadas.
 - Impressão protegida em A4 ou 80 mm e anonimização diária após o prazo configurado (24 meses por defeito).
 - Ementa semanal carregada do sistema central, com quantidades por loja em caixas P/M, Pirex ou unidades e estado diário completo apenas quando todos os pratos têm uma decisão.
 
@@ -85,6 +86,16 @@ Nos workspaces locais do Conductor, `test:e2e` cria e remove automaticamente uma
 8. Instale a PWA nos tablets. Em iPad, a instalação no ecrã principal é obrigatória para Web Push. Abra a Cozinha e toque em “Ativar agora”.
 
 Para testar push localmente use `npm run dev:https`; os browsers exigem HTTPS fora das exceções de localhost. Emails de encomenda ficam em modo `log` localmente; emails do Auth aparecem na caixa local.
+
+### Webhook WhatsApp
+
+1. Gere um valor aleatório para `WHATSAPP_VERIFY_TOKEN` e copie o **App secret** da aplicação Meta para `WHATSAPP_APP_SECRET`. Configure ambos no ambiente do servidor Next.js (por exemplo, no Vercel); nunca use variáveis `NEXT_PUBLIC_` para estes segredos.
+2. Faça deploy da aplicação e das migrations Supabase. O callback público é `https://<domínio>/api/webhooks/whatsapp`.
+3. No [Meta App Dashboard](https://developers.facebook.com/apps), abra **WhatsApp > Configuration** (ou **Use cases > Customize > Configuration**), introduza o callback e o mesmo verify token, e conclua a verificação.
+4. Subscreva o campo **messages**. Este único campo entrega tanto mensagens recebidas como os estados das mensagens enviadas (`sent`, `delivered`, `read`, `played` e `failed`).
+5. Envie um payload de teste no Dashboard e confirme a receção nas tabelas `whatsapp_webhook_events`, `whatsapp_messages`, `whatsapp_message_statuses` e `whatsapp_message_deliveries`.
+
+O endpoint valida `X-Hub-Signature-256` antes de guardar qualquer conteúdo e só responde `200` depois de persistir o evento. Reentregas da Meta são idempotentes e estados atrasados não fazem uma mensagem regredir. Os payloads podem conter dados pessoais; as tabelas têm RLS ativa e não são expostas às funções `anon` ou `authenticated`.
 
 ## Estrutura
 
