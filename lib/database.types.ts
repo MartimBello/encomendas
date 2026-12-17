@@ -367,6 +367,62 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"whatsapp_message_deliveries": {
+                  Row: {
+                    "conversation_id": string | null,"payload": Json,"phone_number_id": string,"pricing_category": string | null,"provider_message_id": string,"recipient_key": string,"recipient_participant_phone": string | null,"recipient_participant_user_id": string | null,"recipient_phone": string | null,"recipient_user_id": string | null,"status": string,"status_timestamp": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conversation_id"?: string | null,"payload": Json,"phone_number_id": string,"pricing_category"?: string | null,"provider_message_id": string,"recipient_key": string,"recipient_participant_phone"?: string | null,"recipient_participant_user_id"?: string | null,"recipient_phone"?: string | null,"recipient_user_id"?: string | null,"status": string,"status_timestamp": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "conversation_id"?: string | null,"payload"?: Json,"phone_number_id"?: string,"pricing_category"?: string | null,"provider_message_id"?: string,"recipient_key"?: string,"recipient_participant_phone"?: string | null,"recipient_participant_user_id"?: string | null,"recipient_phone"?: string | null,"recipient_user_id"?: string | null,"status"?: string,"status_timestamp"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+
+                  ]
+                },"whatsapp_message_statuses": {
+                  Row: {
+                    "conversation_id": string | null,"event_key": string,"id": number,"payload": Json,"phone_number_id": string,"pricing_category": string | null,"provider_message_id": string,"received_at": string,"recipient_key": string,"recipient_participant_phone": string | null,"recipient_participant_user_id": string | null,"recipient_phone": string | null,"recipient_user_id": string | null,"status": string,"status_timestamp": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conversation_id"?: string | null,"event_key": string,"id"?: never,"payload": Json,"phone_number_id": string,"pricing_category"?: string | null,"provider_message_id": string,"received_at"?: string,"recipient_key": string,"recipient_participant_phone"?: string | null,"recipient_participant_user_id"?: string | null,"recipient_phone"?: string | null,"recipient_user_id"?: string | null,"status": string,"status_timestamp": string
+                  }
+                  Update: {
+                    "conversation_id"?: string | null,"event_key"?: string,"id"?: never,"payload"?: Json,"phone_number_id"?: string,"pricing_category"?: string | null,"provider_message_id"?: string,"received_at"?: string,"recipient_key"?: string,"recipient_participant_phone"?: string | null,"recipient_participant_user_id"?: string | null,"recipient_phone"?: string | null,"recipient_user_id"?: string | null,"status"?: string,"status_timestamp"?: string
+                  }
+                  Relationships: [
+
+                  ]
+                },"whatsapp_messages": {
+                  Row: {
+                    "display_phone_number": string | null,"message_text": string | null,"message_timestamp": string,"message_type": string,"payload": Json,"phone_number_id": string,"provider_message_id": string,"received_at": string,"sender_name": string | null,"sender_phone": string | null,"sender_user_id": string | null,"updated_at": string,"waba_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "display_phone_number"?: string | null,"message_text"?: string | null,"message_timestamp": string,"message_type": string,"payload": Json,"phone_number_id": string,"provider_message_id": string,"received_at"?: string,"sender_name"?: string | null,"sender_phone"?: string | null,"sender_user_id"?: string | null,"updated_at"?: string,"waba_id": string
+                  }
+                  Update: {
+                    "display_phone_number"?: string | null,"message_text"?: string | null,"message_timestamp"?: string,"message_type"?: string,"payload"?: Json,"phone_number_id"?: string,"provider_message_id"?: string,"received_at"?: string,"sender_name"?: string | null,"sender_phone"?: string | null,"sender_user_id"?: string | null,"updated_at"?: string,"waba_id"?: string
+                  }
+                  Relationships: [
+
+                  ]
+                },"whatsapp_webhook_events": {
+                  Row: {
+                    "id": string,"payload": Json,"payload_hash": string,"processed_at": string | null,"processing_error": string | null,"received_at": string,"waba_ids": string[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"payload": Json,"payload_hash": string,"processed_at"?: string | null,"processing_error"?: string | null,"received_at"?: string,"waba_ids"?: string[]
+                  }
+                  Update: {
+                    "id"?: string,"payload"?: Json,"payload_hash"?: string,"processed_at"?: string | null,"processing_error"?: string | null,"received_at"?: string,"waba_ids"?: string[]
+                  }
+                  Relationships: [
+
+                  ]
                 },"weekly_menu_order_items": {
                   Row: {
                     "box_m_quantity": number,"box_p_quantity": number,"category_key": string,"category_label": string,"created_at": string,"day_key": string,"day_label": string,"dish_name": string,"id": string,"not_required": boolean,"order_id": string,"pirex_quantity": number | null,"position": number,"unit_quantity": number | null
@@ -485,6 +541,9 @@ isOneToOne: false
                            },
 "reject_order":
 { Args: { "p_expected_version": number,"p_order_id": string,"p_reason"?: string }; Returns: undefined
+                           },
+"record_whatsapp_message_status":
+{ Args: { "p_conversation_id": string | null,"p_event_key": string,"p_payload": Json,"p_phone_number_id": string,"p_pricing_category": string | null,"p_provider_message_id": string,"p_recipient_key": string,"p_recipient_participant_phone": string | null,"p_recipient_participant_user_id": string | null,"p_recipient_phone": string | null,"p_recipient_user_id": string | null,"p_status": string,"p_status_timestamp": string }; Returns: undefined
                            },
 "search_orders":
 { Args: { "p_query": string }; Returns: {
