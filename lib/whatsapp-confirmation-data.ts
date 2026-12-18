@@ -5,9 +5,11 @@ import { getSeasonalExportOrders } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getWhatsAppSendConfiguration } from "@/lib/whatsapp-client";
+import { synchronizeWhatsAppMessageTemplates } from "@/lib/whatsapp-template-sync";
 import {
   buildWhatsAppTemplateValues,
   normalizeWhatsAppRecipient,
+  shouldListWhatsAppConfirmationOrder,
   validateWhatsAppParameterMapping,
   type WhatsAppTemplateToken,
   type WhatsAppTemplateValues,
@@ -90,7 +92,23 @@ export async function getWhatsAppConfirmationDashboard(campaignId: string) {
   if (templatesResult.error) throw templatesResult.error;
   if (dispatchResult.error) throw dispatchResult.error;
 
-  const templates: WhatsAppManagedTemplate[] = (templatesResult.data ?? []).map((template) => ({
+  let templateRows = templatesResult.data ?? [];
+  if (
+    configuration.managementConfigured
+    && templateRows.some((template) => template.status === "PENDING" || template.status === "IN_APPEAL")
+  ) {
+    const syncResult = await synchronizeWhatsAppMessageTemplates();
+    if (syncResult.ok) {
+      const refreshedTemplates = await supabase
+        .from("whatsapp_message_templates")
+        .select("*")
+        .order("name")
+        .order("language");
+      if (!refreshedTemplates.error) templateRows = refreshedTemplates.data ?? [];
+    }
+  }
+
+  const templates: WhatsAppManagedTemplate[] = templateRows.map((template) => ({
     id: template.id,
     providerTemplateId: template.provider_template_id,
     name: template.name,
@@ -141,7 +159,7 @@ export async function getWhatsAppConfirmationDashboard(campaignId: string) {
     }
   }
 
-  const rows: WhatsAppConfirmationRow[] = orders.map((order) => {
+  const rows: WhatsAppConfirmationRow[] = orders.filter(shouldListWhatsAppConfirmationOrder).map((order) => {
     const recipient = normalizeWhatsAppRecipient(order.revision?.customer_phone, configuration.defaultCountryCode);
     const latest = latestDispatches.get(order.id);
     const delivery = latest?.provider_message_id ? deliveryByMessageId.get(latest.provider_message_id) : null;

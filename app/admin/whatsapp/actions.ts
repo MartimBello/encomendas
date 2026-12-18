@@ -7,13 +7,13 @@ import { getSeasonalExportOrders } from "@/lib/data";
 import {
   createWhatsAppMessageTemplate,
   getWhatsAppSendConfiguration,
-  listWhatsAppMessageTemplates,
   sendWhatsAppTemplateMessage,
-  type WhatsAppMetaTemplate,
+  updateWhatsAppMessageTemplate,
 } from "@/lib/whatsapp-client";
 import {
   buildWhatsAppTemplateValues,
   normalizeWhatsAppRecipient,
+  prepareMetaPositionalWhatsAppTemplate,
   prepareMetaWhatsAppTemplate,
   renderMetaWhatsAppTemplate,
   validateWhatsAppParameterMapping,
@@ -23,6 +23,7 @@ import {
 } from "@/lib/whatsapp-confirmations";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { synchronizeWhatsAppMessageTemplates } from "@/lib/whatsapp-template-sync";
 import type { ActionResult } from "@/lib/validation";
 
 export type WhatsAppSendActionResult = ActionResult & {
@@ -47,57 +48,10 @@ const knownTemplateStatuses = new Set([
 const knownTemplateCategories = new Set(["UTILITY", "MARKETING", "AUTHENTICATION"]);
 const knownLanguages = new Set<string>(whatsappTemplateLanguages.map((language) => language.code));
 
-async function saveMetaTemplates(
-  templates: WhatsAppMetaTemplate[],
-  actorId: string,
-) {
-  const supabase = await createClient();
-  const providerIds = new Set(templates.map((template) => template.providerTemplateId));
-  const { data: existing, error: existingError } = await supabase!
-    .from("whatsapp_message_templates")
-    .select("provider_template_id,suggested_parameter_mapping");
-  if (existingError) return existingError;
-
-  const mappings = new Map(
-    (existing ?? []).map((template) => [template.provider_template_id, template.suggested_parameter_mapping]),
-  );
-  const { error } = templates.length
-    ? await supabase!.from("whatsapp_message_templates").upsert(templates.map((template) => ({
-        provider_template_id: template.providerTemplateId,
-        name: template.name,
-        language: template.language,
-        category: knownTemplateCategories.has(template.category) ? template.category : "UTILITY",
-        status: knownTemplateStatuses.has(template.status) ? template.status : "PENDING",
-        parameter_format: template.parameterFormat,
-        body: template.body,
-        parameter_count: template.parameterCount,
-        suggested_parameter_mapping: mappings.get(template.providerTemplateId) ?? [],
-        quality_score: template.qualityScore,
-        rejection_reason: template.rejectionReason,
-        updated_by: actorId,
-        last_synced_at: new Date().toISOString(),
-      })), { onConflict: "provider_template_id" })
-    : { error: null };
-  if (error) return error;
-
-  const missingProviderIds = (existing ?? [])
-    .map((template) => template.provider_template_id)
-    .filter((providerTemplateId) => !providerIds.has(providerTemplateId));
-  if (!missingProviderIds.length) return null;
-  const { error: missingError } = await supabase!
-    .from("whatsapp_message_templates")
-    .update({ status: "DELETED", updated_by: actorId, last_synced_at: new Date().toISOString() })
-    .in("provider_template_id", missingProviderIds);
-  return missingError;
-}
-
 export async function syncWhatsAppMessageTemplatesAction(): Promise<ActionResult> {
   const actor = await requireProfile(["admin"]);
-  const result = await listWhatsAppMessageTemplates();
+  const result = await synchronizeWhatsAppMessageTemplates(actor.id);
   if (!result.ok) return { ok: false, message: result.message };
-
-  const error = await saveMetaTemplates(result.templates, actor.id);
-  if (error) return { ok: false, message: "A Meta respondeu, mas não foi possível guardar os modelos." };
 
   revalidatePath("/admin/whatsapp");
   return {
@@ -152,6 +106,74 @@ export async function createWhatsAppMessageTemplateAction(
 
   revalidatePath("/admin/whatsapp");
   return { ok: true, message: "Modelo submetido à Meta para aprovação." };
+}
+
+export async function updateWhatsAppMessageTemplateAction(
+  messageTemplateId: string,
+  body: string,
+  parameterMapping: string[],
+): Promise<ActionResult> {
+  const actor = await requireProfile(["admin"]);
+  const parsed = z.object({
+    messageTemplateId: z.uuid(),
+    body: z.string().max(1024),
+    parameterMapping: z.array(z.string()).max(100),
+  }).safeParse({ messageTemplateId, body, parameterMapping });
+  if (!parsed.success) return { ok: false, message: "Alteração do modelo inválida." };
+
+  const prepared = prepareMetaPositionalWhatsAppTemplate(parsed.data.body, parsed.data.parameterMapping);
+  if (!prepared.ok) return { ok: false, message: prepared.message };
+
+  const supabase = await createClient();
+  const { data: template, error: templateError } = await supabase!
+    .from("whatsapp_message_templates")
+    .select("id,provider_template_id,category,status,parameter_format")
+    .eq("id", parsed.data.messageTemplateId)
+    .maybeSingle();
+  if (templateError || !template) return { ok: false, message: "O modelo selecionado já não existe." };
+  if (template.parameter_format !== "POSITIONAL") {
+    return { ok: false, message: "Este fluxo suporta apenas modelos com parâmetros posicionais." };
+  }
+  if (template.status === "DELETED" || template.status === "PENDING_DELETION") {
+    return { ok: false, message: "Um modelo eliminado ou em eliminação não pode ser editado." };
+  }
+  if (!knownTemplateCategories.has(template.category)) {
+    return { ok: false, message: "A categoria do modelo não é suportada." };
+  }
+
+  const metaResult = await updateWhatsAppMessageTemplate({
+    providerTemplateId: template.provider_template_id,
+    category: template.category as "UTILITY" | "MARKETING" | "AUTHENTICATION",
+    body: prepared.body,
+    sampleValues: prepared.sampleValues,
+  });
+  if (!metaResult.ok) return { ok: false, message: metaResult.message };
+
+  const status = knownTemplateStatuses.has(metaResult.status) ? metaResult.status : "PENDING";
+  const category = knownTemplateCategories.has(metaResult.category) ? metaResult.category : template.category;
+  const { error } = await supabase!
+    .from("whatsapp_message_templates")
+    .update({
+      body: prepared.body,
+      parameter_count: prepared.parameterMapping.length,
+      suggested_parameter_mapping: prepared.parameterMapping,
+      status,
+      category,
+      quality_score: null,
+      rejection_reason: null,
+      updated_by: actor.id,
+      last_synced_at: new Date().toISOString(),
+    })
+    .eq("id", template.id);
+  if (error) {
+    return {
+      ok: false,
+      message: "O modelo foi atualizado na Meta, mas não foi possível atualizar o registo local. Sincronize os modelos.",
+    };
+  }
+
+  revalidatePath("/admin/whatsapp");
+  return { ok: true, message: "Modelo atualizado e reenviado à Meta para validação." };
 }
 
 export async function saveWhatsAppConfirmationTemplateAction(

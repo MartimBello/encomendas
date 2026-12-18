@@ -3,9 +3,11 @@ import type { Order } from "@/lib/domain";
 import {
   buildWhatsAppTemplateValues,
   normalizeWhatsAppRecipient,
+  prepareMetaPositionalWhatsAppTemplate,
   prepareMetaWhatsAppTemplate,
   renderMetaWhatsAppTemplate,
   renderWhatsAppTemplate,
+  shouldListWhatsAppConfirmationOrder,
   validateWhatsAppTemplate,
 } from "@/lib/whatsapp-confirmations";
 
@@ -68,6 +70,34 @@ describe("WhatsApp confirmation templates", () => {
       prepared.parameterMapping,
       buildWhatsAppTemplateValues(order),
     )).toBe("Olá Maria Silva, encomenda ENC-20261217-00001 para Maria Silva.");
+  });
+
+  it("validates edited positional templates and their order-field mapping", () => {
+    expect(prepareMetaPositionalWhatsAppTemplate(
+      "Olá {{1}}, encomenda {{2}} atualizada.",
+      ["customer_name", "order_number"],
+    )).toMatchObject({
+      ok: true,
+      parameterMapping: ["customer_name", "order_number"],
+      sampleValues: ["Maria Silva", "NATAL-1042"],
+    });
+    expect(prepareMetaPositionalWhatsAppTemplate(
+      "Olá {{2}}.",
+      ["customer_name", "order_number"],
+    )).toEqual({ ok: false, message: "A variável {{1}} está em falta." });
+    expect(prepareMetaPositionalWhatsAppTemplate(
+      "Olá {{customer_name}}.",
+      ["customer_name"],
+    )).toEqual({
+      ok: false,
+      message: "Ao editar, use apenas variáveis posicionais como {{1}} e {{2}}.",
+    });
+  });
+
+  it("excludes cancelled orders from WhatsApp confirmation management", () => {
+    expect(shouldListWhatsAppConfirmationOrder({ status: "cancelled" })).toBe(false);
+    expect(shouldListWhatsAppConfirmationOrder({ status: "accepted" })).toBe(true);
+    expect(shouldListWhatsAppConfirmationOrder({ status: "pending" })).toBe(true);
   });
 });
 

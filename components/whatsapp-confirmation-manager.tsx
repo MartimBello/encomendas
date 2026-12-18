@@ -8,6 +8,7 @@ import {
   FileCheck2,
   LoaderCircle,
   MessageCircle,
+  Pencil,
   Plus,
   RefreshCw,
   Save,
@@ -20,6 +21,7 @@ import {
   saveWhatsAppConfirmationTemplateAction,
   sendWhatsAppConfirmationsAction,
   syncWhatsAppMessageTemplatesAction,
+  updateWhatsAppMessageTemplateAction,
 } from "@/app/admin/whatsapp/actions";
 import type {
   WhatsAppConfirmationRow,
@@ -29,12 +31,14 @@ import type {
 import { formatDateTime } from "@/lib/dates";
 import {
   defaultWhatsAppConfirmationTemplate,
+  prepareMetaPositionalWhatsAppTemplate,
   prepareMetaWhatsAppTemplate,
   renderMetaWhatsAppTemplate,
   validateWhatsAppParameterMapping,
   validateWhatsAppTemplateName,
   whatsappTemplateFields,
   whatsappTemplateLanguages,
+  whatsappPositionalParameterCount,
   type WhatsAppTemplateToken,
 } from "@/lib/whatsapp-confirmations";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -52,7 +56,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -118,6 +122,158 @@ function OrderPreviewDialog({
       <div className="max-h-[60vh] overflow-y-auto rounded-xl bg-muted p-4 text-sm leading-relaxed whitespace-pre-wrap">
         {preview}
       </div>
+    </DialogContent>
+  </Dialog>;
+}
+
+function EditMetaTemplateDialog({
+  template,
+  managementConfigured,
+}: {
+  template: WhatsAppManagedTemplate;
+  managementConfigured: boolean;
+}) {
+  const router = useRouter();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [open, setOpen] = useState(false);
+  const [body, setBody] = useState(template.body);
+  const [parameterMapping, setParameterMapping] = useState<string[]>(template.suggestedParameterMapping);
+  const [selectedField, setSelectedField] = useState<WhatsAppTemplateToken>("customer_name");
+  const [updating, startUpdating] = useTransition();
+  const parameterCount = Math.min(100, whatsappPositionalParameterCount(body));
+  const effectiveMapping = Array.from(
+    { length: parameterCount },
+    (_, index) => parameterMapping[index] ?? "",
+  );
+  const validation = prepareMetaPositionalWhatsAppTemplate(body, effectiveMapping);
+  const editable = template.parameterFormat === "POSITIONAL"
+    && template.status !== "DELETED"
+    && template.status !== "PENDING_DELETION";
+
+  function resetEditor() {
+    const count = whatsappPositionalParameterCount(template.body);
+    setBody(template.body);
+    setParameterMapping(
+      template.suggestedParameterMapping.length === count
+        ? template.suggestedParameterMapping
+        : Array.from({ length: count }, () => ""),
+    );
+  }
+
+  function changeOpen(nextOpen: boolean) {
+    if (nextOpen) resetEditor();
+    setOpen(nextOpen);
+  }
+
+  function updateMapping(index: number, token: string) {
+    setParameterMapping(effectiveMapping.map((value, mappingIndex) => (
+      mappingIndex === index ? token : value
+    )));
+  }
+
+  function insertField() {
+    let fieldIndex = effectiveMapping.indexOf(selectedField);
+    let nextMapping = effectiveMapping;
+    if (fieldIndex < 0) {
+      nextMapping = [...effectiveMapping, selectedField];
+      fieldIndex = nextMapping.length - 1;
+      setParameterMapping(nextMapping);
+    }
+
+    const token = `{{${fieldIndex + 1}}}`;
+    const textarea = textareaRef.current;
+    const start = textarea?.selectionStart ?? body.length;
+    const end = textarea?.selectionEnd ?? start;
+    setBody(`${body.slice(0, start)}${token}${body.slice(end)}`);
+    requestAnimationFrame(() => {
+      textarea?.focus();
+      textarea?.setSelectionRange(start + token.length, start + token.length);
+    });
+  }
+
+  function updateTemplate() {
+    if (!validation.ok) return;
+    startUpdating(async () => {
+      const result = await updateWhatsAppMessageTemplateAction(
+        template.id,
+        validation.body,
+        validation.parameterMapping,
+      );
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+      toast.success(result.message);
+      setOpen(false);
+      router.refresh();
+    });
+  }
+
+  return <Dialog open={open} onOpenChange={changeOpen}>
+    <DialogTrigger asChild>
+      <Button variant="ghost" size="sm" disabled={!managementConfigured || !editable}>
+        <Pencil data-icon="inline-start" />Editar
+      </Button>
+    </DialogTrigger>
+    <DialogContent className="max-w-2xl">
+      <DialogHeader>
+        <DialogTitle>Editar modelo · {template.name}</DialogTitle>
+        <DialogDescription>
+          O nome e o idioma não podem ser alterados. Alterar o conteúdo pode colocar o modelo novamente em análise pela Meta.
+        </DialogDescription>
+      </DialogHeader>
+      <FieldGroup>
+        <Field data-invalid={!validation.ok || undefined}>
+          <FieldLabel htmlFor={`edit-template-body-${template.id}`}>Mensagem</FieldLabel>
+          <Textarea
+            ref={textareaRef}
+            id={`edit-template-body-${template.id}`}
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            rows={10}
+            maxLength={1024}
+            aria-invalid={!validation.ok}
+          />
+          <FieldDescription>
+            {body.length} de 1024 caracteres. Preserve variáveis como {`{{1}}`} e {`{{2}}`} ou insira um campo abaixo.
+          </FieldDescription>
+          {!validation.ok && <FieldError>{validation.message}</FieldError>}
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={`edit-template-field-${template.id}`}>Inserir campo da encomenda</FieldLabel>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Select value={selectedField} onValueChange={(value) => setSelectedField(value as WhatsAppTemplateToken)}>
+              <SelectTrigger id={`edit-template-field-${template.id}`}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {whatsappTemplateFields.map((field) => <SelectItem key={field.token} value={field.token}>{field.label}</SelectItem>)}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            <Button type="button" variant="outline" onClick={insertField}><Braces data-icon="inline-start" />Inserir</Button>
+          </div>
+        </Field>
+        {Array.from({ length: parameterCount }, (_, index) => <Field key={index}>
+          <FieldLabel htmlFor={`edit-template-${template.id}-parameter-${index + 1}`}>Variável {`{{${index + 1}}}`}</FieldLabel>
+          <Select value={effectiveMapping[index] ?? ""} onValueChange={(value) => updateMapping(index, value)}>
+            <SelectTrigger id={`edit-template-${template.id}-parameter-${index + 1}`}>
+              <SelectValue placeholder="Escolha um campo da encomenda" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {whatsappTemplateFields.map((field) => <SelectItem key={field.token} value={field.token}>{field.label}</SelectItem>)}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Field>)}
+      </FieldGroup>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={updating}>Cancelar</Button>
+        <Button type="button" onClick={updateTemplate} disabled={updating || !validation.ok}>
+          {updating ? <LoaderCircle data-icon="inline-start" className="animate-spin" /> : <Save data-icon="inline-start" />}
+          {updating ? "A atualizar…" : "Atualizar na Meta"}
+        </Button>
+      </DialogFooter>
     </DialogContent>
   </Dialog>;
 }
@@ -365,7 +521,7 @@ export function WhatsAppConfirmationManager({
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
           <div className="flex flex-col gap-1.5">
             <CardTitle className="flex items-center gap-2"><FileCheck2 />Modelos da Meta</CardTitle>
-            <CardDescription>Crie modelos Utility e acompanhe a aprovação sem sair da aplicação.</CardDescription>
+            <CardDescription>Crie e edite modelos Utility e acompanhe a aprovação sem sair da aplicação.</CardDescription>
           </div>
           <Button variant="outline" onClick={syncTemplates} disabled={syncing || !managementConfigured}>
             {syncing ? <LoaderCircle data-icon="inline-start" className="animate-spin" /> : <RefreshCw data-icon="inline-start" />}
@@ -448,6 +604,7 @@ export function WhatsAppConfirmationManager({
                 <TableHead>Estado</TableHead>
                 <TableHead>Campos</TableHead>
                 <TableHead>Sincronização</TableHead>
+                <TableHead><span className="sr-only">Ações</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -463,10 +620,13 @@ export function WhatsAppConfirmationManager({
                   <TableCell><Badge variant={presentation.variant}>{presentation.label}</Badge></TableCell>
                   <TableCell>{template.parameterCount}</TableCell>
                   <TableCell className="text-xs text-muted-foreground">{formatDateTime(template.lastSyncedAt)}</TableCell>
+                  <TableCell className="text-right">
+                    <EditMetaTemplateDialog template={template} managementConfigured={managementConfigured} />
+                  </TableCell>
                 </TableRow>;
               })}
               {!templates.length && <TableRow>
-                <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
+                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
                   Ainda não existem modelos sincronizados.
                 </TableCell>
               </TableRow>}

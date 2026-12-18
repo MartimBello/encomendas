@@ -35,6 +35,7 @@ Obrigado.`;
 
 const tokenPattern = /{{\s*([a-z_]+)\s*}}/g;
 const positionalTokenPattern = /{{\s*(\d+)\s*}}/g;
+const anyTokenPattern = /{{\s*([^{}]+?)\s*}}/g;
 const allowedTokens = new Set<string>(whatsappTemplateFields.map((field) => field.token));
 
 export const whatsappTemplateExampleValues: WhatsAppTemplateValues = {
@@ -96,6 +97,41 @@ export function prepareMetaWhatsAppTemplate(body: string) {
   };
 }
 
+export function whatsappPositionalParameterCount(body: string) {
+  return Math.max(0, ...[...body.matchAll(positionalTokenPattern)].map((match) => Number(match[1])));
+}
+
+export function prepareMetaPositionalWhatsAppTemplate(body: string, mapping: string[]) {
+  const trimmed = body.trim();
+  if (!trimmed) return { ok: false as const, message: "Escreva a mensagem de confirmação." };
+  if (trimmed.length > 1024) {
+    return { ok: false as const, message: "O corpo do modelo não pode exceder 1024 caracteres." };
+  }
+
+  const placeholders = [...trimmed.matchAll(anyTokenPattern)].map((match) => match[1].trim());
+  const invalidPlaceholder = placeholders.find((placeholder) => !/^[1-9]\d*$/.test(placeholder));
+  if (invalidPlaceholder) {
+    return { ok: false as const, message: "Ao editar, use apenas variáveis posicionais como {{1}} e {{2}}." };
+  }
+
+  const parameterIndexes = new Set(placeholders.map(Number));
+  const parameterCount = whatsappPositionalParameterCount(trimmed);
+  for (let index = 1; index <= parameterCount; index += 1) {
+    if (!parameterIndexes.has(index)) {
+      return { ok: false as const, message: `A variável {{${index}}} está em falta.` };
+    }
+  }
+
+  const validatedMapping = validateWhatsAppParameterMapping(mapping, parameterCount);
+  if (!validatedMapping.ok) return validatedMapping;
+  return {
+    ok: true as const,
+    body: trimmed,
+    parameterMapping: validatedMapping.mapping,
+    sampleValues: validatedMapping.mapping.map((token) => whatsappTemplateExampleValues[token]),
+  };
+}
+
 export function validateWhatsAppParameterMapping(mapping: string[], parameterCount: number) {
   if (mapping.length !== parameterCount) {
     return { ok: false as const, message: `Associe os ${parameterCount} campos do modelo.` };
@@ -150,6 +186,10 @@ export function buildWhatsAppTemplateValues(order: Order): WhatsAppTemplateValue
       ? `${formatCurrency(revenue.totalCents)}${revenue.complete ? "" : " (estimativa parcial)"}`
       : "A confirmar",
   };
+}
+
+export function shouldListWhatsAppConfirmationOrder(order: Pick<Order, "status">) {
+  return order.status !== "cancelled";
 }
 
 export function normalizeWhatsAppRecipient(phone: string | null | undefined, defaultCountryCode = "351") {
