@@ -1,10 +1,14 @@
 import "server-only";
 
+import { normalizeWhatsAppTemplateParameter } from "@/lib/whatsapp-confirmations";
+
 type MetaError = {
   code?: number;
   error_subcode?: number;
   message?: string;
   error_data?: { details?: string };
+  error_user_title?: string;
+  error_user_msg?: string;
 };
 
 type MetaMessageResponse = {
@@ -96,10 +100,14 @@ export function getWhatsAppSendConfiguration() {
 }
 
 function metaFailure(error: MetaError | undefined, fallbackCode: number | string, fallbackMessage: string) {
+  const detail = error?.error_data?.details ?? error?.error_user_msg ?? error?.message ?? fallbackMessage;
+  const message = error?.error_user_title && !detail.includes(error.error_user_title)
+    ? `${error.error_user_title}: ${detail}`
+    : detail;
   return {
     ok: false as const,
     code: String(error?.error_subcode ?? error?.code ?? fallbackCode),
-    message: error?.error_data?.details ?? error?.message ?? fallbackMessage,
+    message,
   };
 }
 
@@ -331,7 +339,10 @@ export async function sendWhatsAppTemplateMessage(
             components: template.parameters.length
               ? [{
                   type: "body",
-                  parameters: template.parameters.map((text) => ({ type: "text", text })),
+                  parameters: template.parameters.map((text) => ({
+                    type: "text",
+                    text: normalizeWhatsAppTemplateParameter(text),
+                  })),
                 }]
               : undefined,
           },

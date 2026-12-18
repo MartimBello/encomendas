@@ -46,9 +46,9 @@ describe("WhatsApp confirmation templates", () => {
     expect(rendered).toContain("Olá Maria Silva · ENC-20261217-00001");
     expect(values.items).toBe("• 2 un. — Bolo-rei · Grande");
     expect(values.items).not.toContain("Sem fruta");
-    expect(values.observations).toBe("Gerais: Ligar antes do levantamento\n• Bolo-rei · Grande: Sem fruta");
+    expect(values.observations).toBe("Gerais: Ligar antes do levantamento; • Bolo-rei · Grande: Sem fruta");
     expect(rendered).toContain(values.observations);
-    expect(rendered).toContain("32,00 €");
+    expect(rendered).toContain("32,00 €");
   });
 
   it("rejects unknown fields and oversized messages", () => {
@@ -106,7 +106,7 @@ describe("WhatsApp confirmation templates", () => {
         "Loja de Lisboa",
         "1 × Peru assado, 2 × Bolo-rei",
         "84,50 €",
-        "Gerais: tocar à campainha\n• Bolo-rei: sem fruta cristalizada",
+        "Gerais: tocar à campainha; Bolo-rei: sem fruta cristalizada",
       ],
     });
   });
