@@ -127,6 +127,20 @@ test("kitchen and admin accounts are routed to their workspaces", async ({ brows
   await admin.close();
 });
 
+test("admin manages seasonal WhatsApp confirmation templates", async ({ page }) => {
+  await login(page, "admin@encomendas.local");
+  await page.goto("/admin/whatsapp");
+  await expect(page.getByRole("heading", { name: "Confirmações WhatsApp" })).toBeVisible();
+  await expect(page.getByText("Envios iniciados pela empresa usam modelos aprovados")).toBeVisible();
+  await expect(page.getByLabel("Campanha sazonal")).toContainText("Natal — demonstração local");
+  await expect(page.getByRole("heading", { name: "Modelos da Meta" })).toBeVisible();
+  await expect(page.getByLabel("Corpo do modelo")).toHaveValue(/{{customer_name}}/);
+  await expect(page.getByRole("button", { name: "Submeter à Meta" })).toBeDisabled();
+  await expect(page.getByRole("heading", { name: "Modelo da campanha" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Confirmações de encomenda" })).toBeVisible();
+  await expect(page.getByText("Ainda não existem encomendas nesta campanha.")).toBeVisible();
+});
+
 test("admin can edit an order from any store", async ({ page, browser }, testInfo) => {
   await login(page, "loja@encomendas.local");
   await page.goto("/loja/encomendas/nova");

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Archive, BellRing, ChefHat, ClipboardCheck, ClipboardList, Gift, LogOut, MapPinned, PackageSearch, Settings, ShoppingBag, Store, Users, UtensilsCrossed } from "lucide-react";
+import { Archive, BellRing, ChefHat, ClipboardCheck, ClipboardList, Gift, LogOut, MapPinned, MessageCircle, PackageSearch, Settings, ShoppingBag, Store, Users, UtensilsCrossed } from "lucide-react";
 import { signOutAction } from "@/app/auth/actions";
 import type { AppRole, Profile } from "@/lib/domain";
 import { roleLabels } from "@/lib/domain";
@@ -35,6 +35,7 @@ const navigation: Record<AppRole, NavigationItem[]> = {
     { href: "/admin/utilizadores", label: "Equipa", icon: Users },
     { href: "/admin/catalogo", label: "Catálogo", icon: ShoppingBag },
     { href: "/admin/sazonais", label: "Sazonais", icon: Gift },
+    { href: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle },
     {
       href: "/admin/definicoes",
       label: "Definições",
