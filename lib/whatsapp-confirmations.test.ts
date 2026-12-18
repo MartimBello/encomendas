@@ -10,6 +10,7 @@ import {
   shouldListWhatsAppConfirmationOrder,
   updateWhatsAppParameterMapping,
   validateWhatsAppTemplate,
+  whatsappOrderReference,
 } from "@/lib/whatsapp-confirmations";
 
 const order = {
@@ -43,7 +44,7 @@ describe("WhatsApp confirmation templates", () => {
       values,
     );
 
-    expect(rendered).toContain("Olá Maria Silva · ENC-20261217-00001");
+    expect(rendered).toContain("Olá Maria Silva · 00001");
     expect(values.items).toBe("• 2 un. — Bolo-rei · Grande");
     expect(values.items).not.toContain("Sem fruta");
     expect(values.observations).toBe("Gerais: Ligar antes do levantamento; • Bolo-rei · Grande: Sem fruta");
@@ -74,7 +75,7 @@ describe("WhatsApp confirmation templates", () => {
       prepared.providerBody,
       prepared.parameterMapping,
       buildWhatsAppTemplateValues(order),
-    )).toBe("Olá Maria Silva, encomenda ENC-20261217-00001 para Maria Silva.");
+    )).toBe("Olá Maria Silva, encomenda 00001 para Maria Silva.");
   });
 
   it("prepares pasted positional templates with examples for every Meta variable", () => {
@@ -100,7 +101,7 @@ describe("WhatsApp confirmation templates", () => {
         "observations",
       ],
       sampleValues: [
-        "NATAL-1042",
+        "01042",
         "24/12/2026",
         "15:30",
         "Loja de Lisboa",
@@ -118,7 +119,7 @@ describe("WhatsApp confirmation templates", () => {
     )).toMatchObject({
       ok: true,
       parameterMapping: ["customer_name", "order_number"],
-      sampleValues: ["Maria Silva", "NATAL-1042"],
+      sampleValues: ["Maria Silva", "01042"],
     });
     expect(prepareMetaPositionalWhatsAppTemplate(
       "Olá {{2}}.",
@@ -146,6 +147,12 @@ describe("WhatsApp confirmation templates", () => {
     expect(shouldListWhatsAppConfirmationOrder({ status: "cancelled" })).toBe(false);
     expect(shouldListWhatsAppConfirmationOrder({ status: "accepted" })).toBe(true);
     expect(shouldListWhatsAppConfirmationOrder({ status: "pending" })).toBe(true);
+  });
+
+  it("uses only the trailing digits as the WhatsApp order reference", () => {
+    expect(whatsappOrderReference("ENC-20261217-00001")).toBe("00001");
+    expect(whatsappOrderReference("SAZ-001")).toBe("001");
+    expect(whatsappOrderReference("MANUAL")).toBe("MANUAL");
   });
 });
 
