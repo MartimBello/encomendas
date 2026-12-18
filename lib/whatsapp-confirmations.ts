@@ -48,7 +48,7 @@ export const whatsappTemplateExampleValues: WhatsAppTemplateValues = {
   service_location: "Loja de Lisboa",
   ordering_store: "Loja de Lisboa",
   items: "1 × Peru assado, 2 × Bolo-rei",
-  observations: "Gerais: tocar à campainha\n• Bolo-rei: sem fruta cristalizada",
+  observations: "Gerais: tocar à campainha; Bolo-rei: sem fruta cristalizada",
   estimated_total: "84,50 €",
 };
 
@@ -181,8 +181,12 @@ export function updateWhatsAppParameterMapping(
   );
 }
 
+export function normalizeWhatsAppTemplateParameter(value: string) {
+  return value.replace(/\s+/g, " ").trim();
+}
+
 export function whatsappTemplateParameters(mapping: WhatsAppTemplateToken[], values: WhatsAppTemplateValues) {
-  return mapping.map((token) => values[token]);
+  return mapping.map((token) => normalizeWhatsAppTemplateParameter(values[token]));
 }
 
 export function renderMetaWhatsAppTemplate(
@@ -192,13 +196,15 @@ export function renderMetaWhatsAppTemplate(
 ) {
   return body.replace(positionalTokenPattern, (match, rawIndex: string) => {
     const token = mapping[Number(rawIndex) - 1];
-    return token ? values[token] : match;
+    return token ? normalizeWhatsAppTemplateParameter(values[token]) : match;
   });
 }
 
 export function renderWhatsAppTemplate(body: string, values: WhatsAppTemplateValues) {
   return body.replace(tokenPattern, (match, token: string) => (
-    allowedTokens.has(token) ? values[token as WhatsAppTemplateToken] : match
+    allowedTokens.has(token)
+      ? normalizeWhatsAppTemplateParameter(values[token as WhatsAppTemplateToken])
+      : match
   ));
 }
 
@@ -208,7 +214,7 @@ export function buildWhatsAppTemplateValues(order: Order): WhatsAppTemplateValue
   const revenue = orderRevenueEstimate(revision?.items);
   const items = (revision?.items ?? []).map((item) => (
     `• ${formatItemQuantity(item)} — ${formatProductName(item.product_name, item.variation_name)}`
-  )).join("\n");
+  )).join("; ");
   const itemObservations = (revision?.items ?? []).flatMap((item) => {
     const note = item.item_note?.trim();
     return note ? [`• ${formatProductName(item.product_name, item.variation_name)}: ${note}`] : [];
@@ -217,7 +223,7 @@ export function buildWhatsAppTemplateValues(order: Order): WhatsAppTemplateValue
   const observations = [
     ...(generalObservations ? [`Gerais: ${generalObservations}`] : []),
     ...itemObservations,
-  ].join("\n");
+  ].map(normalizeWhatsAppTemplateParameter).join("; ");
 
   return {
     customer_name: revision?.customer_name?.trim() || "Cliente",

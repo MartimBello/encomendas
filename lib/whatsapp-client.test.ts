@@ -63,6 +63,44 @@ describe("WhatsApp Cloud API client", () => {
     );
   });
 
+  it("removes unsupported whitespace from template parameter values", async () => {
+    vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "test-token");
+    vi.stubEnv("WHATSAPP_PHONE_NUMBER_ID", "phone-number-id");
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      messages: [{ id: "wamid.sent-2" }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await sendWhatsAppTemplateMessage("351912345678", {
+      name: "seasonal_order_confirmation",
+      language: "pt_PT",
+      parameters: ["Peru assado\nBolo-rei", "Sem\tfruta   cristalizada"],
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          recipient_type: "individual",
+          to: "351912345678",
+          type: "template",
+          template: {
+            name: "seasonal_order_confirmation",
+            language: { code: "pt_PT" },
+            components: [{
+              type: "body",
+              parameters: [
+                { type: "text", text: "Peru assado Bolo-rei" },
+                { type: "text", text: "Sem fruta cristalizada" },
+              ],
+            }],
+          },
+        }),
+      }),
+    );
+  });
+
   it("creates a utility template in the configured WhatsApp Business Account", async () => {
     vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "test-token");
     vi.stubEnv("WHATSAPP_BUSINESS_ACCOUNT_ID", "waba-id");
@@ -172,6 +210,30 @@ describe("WhatsApp Cloud API client", () => {
       ok: false,
       code: "2494010",
       message: "Re-engagement message",
+    });
+  });
+
+  it("returns Meta user-facing details for an invalid parameter", async () => {
+    vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "test-token");
+    vi.stubEnv("WHATSAPP_BUSINESS_ACCOUNT_ID", "waba-id");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      error: {
+        code: 100,
+        message: "Invalid parameter",
+        error_user_title: "Formato do modelo inválido",
+        error_user_msg: "Os valores de exemplo não podem conter quebras de linha.",
+      },
+    }), { status: 400, headers: { "Content-Type": "application/json" } })));
+
+    await expect(createWhatsAppMessageTemplate({
+      name: "seasonal_order_confirmation",
+      language: "pt_PT",
+      body: "Olá {{1}}.",
+      sampleValues: ["Maria"],
+    })).resolves.toEqual({
+      ok: false,
+      code: "100",
+      message: "Formato do modelo inválido: Os valores de exemplo não podem conter quebras de linha.",
     });
   });
 });
