@@ -34,6 +34,7 @@ import {
   prepareMetaPositionalWhatsAppTemplate,
   prepareMetaWhatsAppTemplate,
   renderMetaWhatsAppTemplate,
+  updateWhatsAppParameterMapping,
   validateWhatsAppParameterMapping,
   validateWhatsAppTemplateName,
   whatsappTemplateFields,
@@ -398,9 +399,13 @@ export function WhatsAppConfirmationManager({
   }
 
   function updateMapping(index: number, token: string) {
-    setParameterMapping((current) => current.map((value, mappingIndex) => (
-      mappingIndex === index ? token : value
-    )));
+    if (!selectedTemplate) return;
+    setParameterMapping((current) => updateWhatsAppParameterMapping(
+      current,
+      index,
+      token as WhatsAppTemplateToken,
+      selectedTemplate.parameterCount,
+    ));
   }
 
   function saveCampaignConfiguration() {

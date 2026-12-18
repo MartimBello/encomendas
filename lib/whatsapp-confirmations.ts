@@ -143,6 +143,19 @@ export function validateWhatsAppParameterMapping(mapping: string[], parameterCou
   return { ok: true as const, mapping: mapping as WhatsAppTemplateToken[] };
 }
 
+export function updateWhatsAppParameterMapping(
+  mapping: string[],
+  index: number,
+  token: WhatsAppTemplateToken,
+  parameterCount: number,
+) {
+  if (index < 0 || index >= parameterCount) return mapping;
+  return Array.from(
+    { length: parameterCount },
+    (_, mappingIndex) => mappingIndex === index ? token : mapping[mappingIndex] ?? "",
+  );
+}
+
 export function whatsappTemplateParameters(mapping: WhatsAppTemplateToken[], values: WhatsAppTemplateValues) {
   return mapping.map((token) => values[token]);
 }
