@@ -27,6 +27,10 @@ export function FieldLabel({ className, ...props }: React.ComponentProps<typeof 
   return <Label data-slot="field-label" className={cn("w-fit", className)} {...props} />;
 }
 
+export function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
+  return <p data-slot="field-description" className={cn("text-sm leading-relaxed text-muted-foreground", className)} {...props} />;
+}
+
 export function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
   return <fieldset data-slot="field-set" className={cn("flex flex-col gap-4", className)} {...props} />;
 }

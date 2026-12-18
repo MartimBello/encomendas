@@ -97,6 +97,10 @@ Para testar push localmente use `npm run dev:https`; os browsers exigem HTTPS fo
 
 O endpoint valida `X-Hub-Signature-256` antes de guardar qualquer conteúdo e só responde `200` depois de persistir o evento. Reentregas da Meta são idempotentes e estados atrasados não fazem uma mensagem regredir. Os payloads podem conter dados pessoais; as tabelas têm RLS ativa e não são expostas às funções `anon` ou `authenticated`.
 
+Para gerir modelos e enviar confirmações sazonais em **Administração > WhatsApp**, configure também `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_GRAPH_API_VERSION` (por defeito `v25.0`) e `WHATSAPP_DEFAULT_COUNTRY_CODE` (por defeito `351`). O token deve ser um token permanente de system user com as permissões `whatsapp_business_management` e `whatsapp_business_messaging`; não use o token temporário do painel em produção.
+
+A página permite submeter modelos **Utility** à Meta, sincronizar o respetivo estado de aprovação, associar as variáveis do modelo aos campos das encomendas e enviar apenas modelos aprovados. Estes modelos permitem iniciar confirmações fora da janela de atendimento de 24 horas. Continua a ser necessário recolher o consentimento do cliente para receber mensagens WhatsApp.
+
 ## Estrutura
 
 - `app/`: rotas App Router, Server Actions e experiências de loja, cozinha e administração.

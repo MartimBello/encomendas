@@ -48,9 +48,11 @@ export async function POST(request: Request) {
     return new Response("Invalid signature.", { status: 401 });
   }
 
-  let payload: Json;
+  let payload: NonNullable<Json>;
   try {
-    payload = JSON.parse(body) as Json;
+    const parsed = JSON.parse(body) as Json;
+    if (parsed === null) return new Response("Invalid JSON payload.", { status: 400 });
+    payload = parsed;
   } catch {
     return new Response("Invalid JSON.", { status: 400 });
   }

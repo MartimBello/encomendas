@@ -14,7 +14,7 @@ export interface WhatsAppIncomingMessage {
   message_type: string;
   message_text: string | null;
   message_timestamp: string;
-  payload: Json;
+  payload: NonNullable<Json>;
 }
 
 export interface WhatsAppMessageStatus {
@@ -30,7 +30,7 @@ export interface WhatsAppMessageStatus {
   status_timestamp: string;
   conversation_id: string | null;
   pricing_category: string | null;
-  payload: Json;
+  payload: NonNullable<Json>;
 }
 
 export interface ExtractedWhatsAppWebhook {
@@ -169,7 +169,7 @@ export function extractWhatsAppWebhook(payload: Json): ExtractedWhatsAppWebhook 
           message_type: type,
           message_text: messageText(message),
           message_timestamp: timestamp,
-          payload: messageValue,
+          payload: messageValue as NonNullable<Json>,
         });
       }
 
@@ -195,7 +195,7 @@ export function extractWhatsAppWebhook(payload: Json): ExtractedWhatsAppWebhook 
           status_timestamp: timestamp,
           conversation_id: nestedString(status.conversation, "id"),
           pricing_category: nestedString(status.pricing, "category"),
-          payload: statusValue,
+          payload: statusValue as NonNullable<Json>,
         });
       }
     }

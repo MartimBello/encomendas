@@ -99,14 +99,14 @@ isOneToOne: false
                   ]
                 },"order_items": {
                   Row: {
-                    "id": string,"item_note": string,"position": number,"product_id": string | null,"product_name": string,"quantity": number,"revision_id": string,"seasonal_product_id": string | null,"unit_label": string,"unit_weight_label": string,"unit_weights": number[],"variation_name": string
+                    "id": string,"item_note": string,"position": number,"product_id": string | null,"product_name": string,"quantity": number,"revision_id": string,"seasonal_product_id": string | null,"unit_label": string,"unit_weight_label": string,"unit_weights": (number)[],"variation_name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"item_note"?: string,"position"?: number,"product_id"?: string | null,"product_name": string,"quantity": number,"revision_id": string,"seasonal_product_id"?: string | null,"unit_label": string,"unit_weight_label"?: string,"unit_weights"?: number[],"variation_name"?: string
+                    "id"?: string,"item_note"?: string,"position"?: number,"product_id"?: string | null,"product_name": string,"quantity": number,"revision_id": string,"seasonal_product_id"?: string | null,"unit_label": string,"unit_weight_label"?: string,"unit_weights"?: (number)[],"variation_name"?: string
                   }
                   Update: {
-                    "id"?: string,"item_note"?: string,"position"?: number,"product_id"?: string | null,"product_name"?: string,"quantity"?: number,"revision_id"?: string,"seasonal_product_id"?: string | null,"unit_label"?: string,"unit_weight_label"?: string,"unit_weights"?: number[],"variation_name"?: string
+                    "id"?: string,"item_note"?: string,"position"?: number,"product_id"?: string | null,"product_name"?: string,"quantity"?: number,"revision_id"?: string,"seasonal_product_id"?: string | null,"unit_label"?: string,"unit_weight_label"?: string,"unit_weights"?: (number)[],"variation_name"?: string
                   }
                   Relationships: [
                     {
@@ -249,14 +249,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "active": boolean,"category_id": string,"created_at": string,"description": string,"id": string,"minimum_quantity": number,"name": string,"position": number,"quantity_mode": Database["public"]['Enums']["product_quantity_mode"],"quantity_step": number,"requires_note": boolean,"unit_label": string,"unit_price_cents": number | null,"unit_weight_label": string,"updated_at": string,"variation_prices": Json,"variations": (string)[]
+                    "active": boolean,"category_id": string,"created_at": string,"description": string,"id": string,"minimum_quantity": number,"name": string,"position": number,"quantity_mode": Database["public"]['Enums']["product_quantity_mode"],"quantity_step": number,"requires_note": boolean,"unit_label": string,"unit_price_cents": number | null,"unit_weight_label": string,"updated_at": string,"variation_prices": NonNullable<Json>,"variations": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"category_id": string,"created_at"?: string,"description"?: string,"id"?: string,"minimum_quantity"?: number,"name": string,"position"?: number,"quantity_mode"?: Database["public"]['Enums']["product_quantity_mode"],"quantity_step"?: number,"requires_note"?: boolean,"unit_label"?: string,"unit_price_cents"?: number | null,"unit_weight_label"?: string,"updated_at"?: string,"variation_prices"?: Json,"variations"?: (string)[]
+                    "active"?: boolean,"category_id": string,"created_at"?: string,"description"?: string,"id"?: string,"minimum_quantity"?: number,"name": string,"position"?: number,"quantity_mode"?: Database["public"]['Enums']["product_quantity_mode"],"quantity_step"?: number,"requires_note"?: boolean,"unit_label"?: string,"unit_price_cents"?: number | null,"unit_weight_label"?: string,"updated_at"?: string,"variation_prices"?: NonNullable<Json>,"variations"?: (string)[]
                   }
                   Update: {
-                    "active"?: boolean,"category_id"?: string,"created_at"?: string,"description"?: string,"id"?: string,"minimum_quantity"?: number,"name"?: string,"position"?: number,"quantity_mode"?: Database["public"]['Enums']["product_quantity_mode"],"quantity_step"?: number,"requires_note"?: boolean,"unit_label"?: string,"unit_price_cents"?: number | null,"unit_weight_label"?: string,"updated_at"?: string,"variation_prices"?: Json,"variations"?: (string)[]
+                    "active"?: boolean,"category_id"?: string,"created_at"?: string,"description"?: string,"id"?: string,"minimum_quantity"?: number,"name"?: string,"position"?: number,"quantity_mode"?: Database["public"]['Enums']["product_quantity_mode"],"quantity_step"?: number,"requires_note"?: boolean,"unit_label"?: string,"unit_price_cents"?: number | null,"unit_weight_label"?: string,"updated_at"?: string,"variation_prices"?: NonNullable<Json>,"variations"?: (string)[]
                   }
                   Relationships: [
                     {
@@ -343,14 +343,14 @@ isOneToOne: false
                   ]
                 },"seasonal_products": {
                   Row: {
-                    "active": boolean,"campaign_id": string,"category_id": string | null,"created_at": string,"description": string,"id": string,"minimum_quantity": number,"name": string,"position": number,"quantity_mode": Database["public"]['Enums']["product_quantity_mode"],"quantity_step": number,"requires_note": boolean,"stock_limit": number | null,"unit_label": string,"unit_price_cents": number | null,"unit_weight_label": string,"updated_at": string,"variation_prices": Json,"variations": (string)[]
+                    "active": boolean,"campaign_id": string,"category_id": string | null,"created_at": string,"description": string,"id": string,"minimum_quantity": number,"name": string,"position": number,"quantity_mode": Database["public"]['Enums']["product_quantity_mode"],"quantity_step": number,"requires_note": boolean,"stock_limit": number | null,"unit_label": string,"unit_price_cents": number | null,"unit_weight_label": string,"updated_at": string,"variation_prices": NonNullable<Json>,"variations": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"campaign_id": string,"category_id"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"minimum_quantity"?: number,"name": string,"position"?: number,"quantity_mode"?: Database["public"]['Enums']["product_quantity_mode"],"quantity_step"?: number,"requires_note"?: boolean,"stock_limit"?: number | null,"unit_label"?: string,"unit_price_cents"?: number | null,"unit_weight_label"?: string,"updated_at"?: string,"variation_prices"?: Json,"variations"?: (string)[]
+                    "active"?: boolean,"campaign_id": string,"category_id"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"minimum_quantity"?: number,"name": string,"position"?: number,"quantity_mode"?: Database["public"]['Enums']["product_quantity_mode"],"quantity_step"?: number,"requires_note"?: boolean,"stock_limit"?: number | null,"unit_label"?: string,"unit_price_cents"?: number | null,"unit_weight_label"?: string,"updated_at"?: string,"variation_prices"?: NonNullable<Json>,"variations"?: (string)[]
                   }
                   Update: {
-                    "active"?: boolean,"campaign_id"?: string,"category_id"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"minimum_quantity"?: number,"name"?: string,"position"?: number,"quantity_mode"?: Database["public"]['Enums']["product_quantity_mode"],"quantity_step"?: number,"requires_note"?: boolean,"stock_limit"?: number | null,"unit_label"?: string,"unit_price_cents"?: number | null,"unit_weight_label"?: string,"updated_at"?: string,"variation_prices"?: Json,"variations"?: (string)[]
+                    "active"?: boolean,"campaign_id"?: string,"category_id"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"minimum_quantity"?: number,"name"?: string,"position"?: number,"quantity_mode"?: Database["public"]['Enums']["product_quantity_mode"],"quantity_step"?: number,"requires_note"?: boolean,"stock_limit"?: number | null,"unit_label"?: string,"unit_price_cents"?: number | null,"unit_weight_label"?: string,"updated_at"?: string,"variation_prices"?: NonNullable<Json>,"variations"?: (string)[]
                   }
                   Relationships: [
                     {
@@ -366,62 +366,6 @@ isOneToOne: false
       referencedRelation: "product_categories"
       referencedColumns: ["id"]
     }
-                  ]
-                },"whatsapp_message_deliveries": {
-                  Row: {
-                    "conversation_id": string | null,"payload": Json,"phone_number_id": string,"pricing_category": string | null,"provider_message_id": string,"recipient_key": string,"recipient_participant_phone": string | null,"recipient_participant_user_id": string | null,"recipient_phone": string | null,"recipient_user_id": string | null,"status": string,"status_timestamp": string,"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "conversation_id"?: string | null,"payload": Json,"phone_number_id": string,"pricing_category"?: string | null,"provider_message_id": string,"recipient_key": string,"recipient_participant_phone"?: string | null,"recipient_participant_user_id"?: string | null,"recipient_phone"?: string | null,"recipient_user_id"?: string | null,"status": string,"status_timestamp": string,"updated_at"?: string
-                  }
-                  Update: {
-                    "conversation_id"?: string | null,"payload"?: Json,"phone_number_id"?: string,"pricing_category"?: string | null,"provider_message_id"?: string,"recipient_key"?: string,"recipient_participant_phone"?: string | null,"recipient_participant_user_id"?: string | null,"recipient_phone"?: string | null,"recipient_user_id"?: string | null,"status"?: string,"status_timestamp"?: string,"updated_at"?: string
-                  }
-                  Relationships: [
-
-                  ]
-                },"whatsapp_message_statuses": {
-                  Row: {
-                    "conversation_id": string | null,"event_key": string,"id": number,"payload": Json,"phone_number_id": string,"pricing_category": string | null,"provider_message_id": string,"received_at": string,"recipient_key": string,"recipient_participant_phone": string | null,"recipient_participant_user_id": string | null,"recipient_phone": string | null,"recipient_user_id": string | null,"status": string,"status_timestamp": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "conversation_id"?: string | null,"event_key": string,"id"?: never,"payload": Json,"phone_number_id": string,"pricing_category"?: string | null,"provider_message_id": string,"received_at"?: string,"recipient_key": string,"recipient_participant_phone"?: string | null,"recipient_participant_user_id"?: string | null,"recipient_phone"?: string | null,"recipient_user_id"?: string | null,"status": string,"status_timestamp": string
-                  }
-                  Update: {
-                    "conversation_id"?: string | null,"event_key"?: string,"id"?: never,"payload"?: Json,"phone_number_id"?: string,"pricing_category"?: string | null,"provider_message_id"?: string,"received_at"?: string,"recipient_key"?: string,"recipient_participant_phone"?: string | null,"recipient_participant_user_id"?: string | null,"recipient_phone"?: string | null,"recipient_user_id"?: string | null,"status"?: string,"status_timestamp"?: string
-                  }
-                  Relationships: [
-
-                  ]
-                },"whatsapp_messages": {
-                  Row: {
-                    "display_phone_number": string | null,"message_text": string | null,"message_timestamp": string,"message_type": string,"payload": Json,"phone_number_id": string,"provider_message_id": string,"received_at": string,"sender_name": string | null,"sender_phone": string | null,"sender_user_id": string | null,"updated_at": string,"waba_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "display_phone_number"?: string | null,"message_text"?: string | null,"message_timestamp": string,"message_type": string,"payload": Json,"phone_number_id": string,"provider_message_id": string,"received_at"?: string,"sender_name"?: string | null,"sender_phone"?: string | null,"sender_user_id"?: string | null,"updated_at"?: string,"waba_id": string
-                  }
-                  Update: {
-                    "display_phone_number"?: string | null,"message_text"?: string | null,"message_timestamp"?: string,"message_type"?: string,"payload"?: Json,"phone_number_id"?: string,"provider_message_id"?: string,"received_at"?: string,"sender_name"?: string | null,"sender_phone"?: string | null,"sender_user_id"?: string | null,"updated_at"?: string,"waba_id"?: string
-                  }
-                  Relationships: [
-
-                  ]
-                },"whatsapp_webhook_events": {
-                  Row: {
-                    "id": string,"payload": Json,"payload_hash": string,"processed_at": string | null,"processing_error": string | null,"received_at": string,"waba_ids": string[]
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "id"?: string,"payload": Json,"payload_hash": string,"processed_at"?: string | null,"processing_error"?: string | null,"received_at"?: string,"waba_ids"?: string[]
-                  }
-                  Update: {
-                    "id"?: string,"payload"?: Json,"payload_hash"?: string,"processed_at"?: string | null,"processing_error"?: string | null,"received_at"?: string,"waba_ids"?: string[]
-                  }
-                  Relationships: [
-
                   ]
                 },"weekly_menu_order_items": {
                   Row: {
@@ -463,6 +407,134 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"whatsapp_confirmation_dispatches": {
+                  Row: {
+                    "campaign_id": string,"completed_at": string | null,"created_at": string,"error_code": string | null,"error_message": string | null,"id": string,"message_template_id": string | null,"order_id": string,"provider_message_id": string | null,"recipient": string,"rendered_message": string,"request_status": string,"requested_by": string | null,"revision_version": number,"template_body": string,"template_language": string | null,"template_name": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "campaign_id": string,"completed_at"?: string | null,"created_at"?: string,"error_code"?: string | null,"error_message"?: string | null,"id"?: string,"message_template_id"?: string | null,"order_id": string,"provider_message_id"?: string | null,"recipient": string,"rendered_message": string,"request_status"?: string,"requested_by"?: string | null,"revision_version": number,"template_body": string,"template_language"?: string | null,"template_name"?: string | null
+                  }
+                  Update: {
+                    "campaign_id"?: string,"completed_at"?: string | null,"created_at"?: string,"error_code"?: string | null,"error_message"?: string | null,"id"?: string,"message_template_id"?: string | null,"order_id"?: string,"provider_message_id"?: string | null,"recipient"?: string,"rendered_message"?: string,"request_status"?: string,"requested_by"?: string | null,"revision_version"?: number,"template_body"?: string,"template_language"?: string | null,"template_name"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "whatsapp_confirmation_dispatches_campaign_id_fkey"
+      columns: ["campaign_id"]
+isOneToOne: false
+      referencedRelation: "seasonal_campaigns"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "whatsapp_confirmation_dispatches_message_template_id_fkey"
+      columns: ["message_template_id"]
+isOneToOne: false
+      referencedRelation: "whatsapp_message_templates"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "whatsapp_confirmation_dispatches_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"whatsapp_confirmation_templates": {
+                  Row: {
+                    "body": string,"campaign_id": string,"created_at": string,"created_by": string | null,"message_template_id": string | null,"parameter_mapping": (string)[],"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"campaign_id": string,"created_at"?: string,"created_by"?: string | null,"message_template_id"?: string | null,"parameter_mapping"?: (string)[],"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "body"?: string,"campaign_id"?: string,"created_at"?: string,"created_by"?: string | null,"message_template_id"?: string | null,"parameter_mapping"?: (string)[],"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "whatsapp_confirmation_templates_campaign_id_fkey"
+      columns: ["campaign_id"]
+isOneToOne: true
+      referencedRelation: "seasonal_campaigns"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "whatsapp_confirmation_templates_message_template_id_fkey"
+      columns: ["message_template_id"]
+isOneToOne: false
+      referencedRelation: "whatsapp_message_templates"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"whatsapp_message_deliveries": {
+                  Row: {
+                    "conversation_id": string | null,"payload": NonNullable<Json>,"phone_number_id": string,"pricing_category": string | null,"provider_message_id": string,"recipient_key": string,"recipient_participant_phone": string | null,"recipient_participant_user_id": string | null,"recipient_phone": string | null,"recipient_user_id": string | null,"status": string,"status_timestamp": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conversation_id"?: string | null,"payload": NonNullable<Json>,"phone_number_id": string,"pricing_category"?: string | null,"provider_message_id": string,"recipient_key": string,"recipient_participant_phone"?: string | null,"recipient_participant_user_id"?: string | null,"recipient_phone"?: string | null,"recipient_user_id"?: string | null,"status": string,"status_timestamp": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "conversation_id"?: string | null,"payload"?: NonNullable<Json>,"phone_number_id"?: string,"pricing_category"?: string | null,"provider_message_id"?: string,"recipient_key"?: string,"recipient_participant_phone"?: string | null,"recipient_participant_user_id"?: string | null,"recipient_phone"?: string | null,"recipient_user_id"?: string | null,"status"?: string,"status_timestamp"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+
+                  ]
+                },"whatsapp_message_statuses": {
+                  Row: {
+                    "conversation_id": string | null,"event_key": string,"id": number,"payload": NonNullable<Json>,"phone_number_id": string,"pricing_category": string | null,"provider_message_id": string,"received_at": string,"recipient_key": string,"recipient_participant_phone": string | null,"recipient_participant_user_id": string | null,"recipient_phone": string | null,"recipient_user_id": string | null,"status": string,"status_timestamp": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conversation_id"?: string | null,"event_key": string,"id"?: never,"payload": NonNullable<Json>,"phone_number_id": string,"pricing_category"?: string | null,"provider_message_id": string,"received_at"?: string,"recipient_key": string,"recipient_participant_phone"?: string | null,"recipient_participant_user_id"?: string | null,"recipient_phone"?: string | null,"recipient_user_id"?: string | null,"status": string,"status_timestamp": string
+                  }
+                  Update: {
+                    "conversation_id"?: string | null,"event_key"?: string,"id"?: never,"payload"?: NonNullable<Json>,"phone_number_id"?: string,"pricing_category"?: string | null,"provider_message_id"?: string,"received_at"?: string,"recipient_key"?: string,"recipient_participant_phone"?: string | null,"recipient_participant_user_id"?: string | null,"recipient_phone"?: string | null,"recipient_user_id"?: string | null,"status"?: string,"status_timestamp"?: string
+                  }
+                  Relationships: [
+
+                  ]
+                },"whatsapp_message_templates": {
+                  Row: {
+                    "body": string,"category": string,"created_at": string,"created_by": string | null,"id": string,"language": string,"last_synced_at": string,"name": string,"parameter_count": number,"parameter_format": string,"provider_template_id": string,"quality_score": string | null,"rejection_reason": string | null,"status": string,"suggested_parameter_mapping": (string)[],"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"category": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"language": string,"last_synced_at"?: string,"name": string,"parameter_count"?: number,"parameter_format"?: string,"provider_template_id": string,"quality_score"?: string | null,"rejection_reason"?: string | null,"status": string,"suggested_parameter_mapping"?: (string)[],"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "body"?: string,"category"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"language"?: string,"last_synced_at"?: string,"name"?: string,"parameter_count"?: number,"parameter_format"?: string,"provider_template_id"?: string,"quality_score"?: string | null,"rejection_reason"?: string | null,"status"?: string,"suggested_parameter_mapping"?: (string)[],"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+
+                  ]
+                },"whatsapp_messages": {
+                  Row: {
+                    "display_phone_number": string | null,"message_text": string | null,"message_timestamp": string,"message_type": string,"payload": NonNullable<Json>,"phone_number_id": string,"provider_message_id": string,"received_at": string,"sender_name": string | null,"sender_phone": string | null,"sender_user_id": string | null,"updated_at": string,"waba_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "display_phone_number"?: string | null,"message_text"?: string | null,"message_timestamp": string,"message_type": string,"payload": NonNullable<Json>,"phone_number_id": string,"provider_message_id": string,"received_at"?: string,"sender_name"?: string | null,"sender_phone"?: string | null,"sender_user_id"?: string | null,"updated_at"?: string,"waba_id": string
+                  }
+                  Update: {
+                    "display_phone_number"?: string | null,"message_text"?: string | null,"message_timestamp"?: string,"message_type"?: string,"payload"?: NonNullable<Json>,"phone_number_id"?: string,"provider_message_id"?: string,"received_at"?: string,"sender_name"?: string | null,"sender_phone"?: string | null,"sender_user_id"?: string | null,"updated_at"?: string,"waba_id"?: string
+                  }
+                  Relationships: [
+
+                  ]
+                },"whatsapp_webhook_events": {
+                  Row: {
+                    "id": string,"payload": NonNullable<Json>,"payload_hash": string,"processed_at": string | null,"processing_error": string | null,"received_at": string,"waba_ids": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"payload": NonNullable<Json>,"payload_hash": string,"processed_at"?: string | null,"processing_error"?: string | null,"received_at"?: string,"waba_ids"?: (string)[]
+                  }
+                  Update: {
+                    "id"?: string,"payload"?: NonNullable<Json>,"payload_hash"?: string,"processed_at"?: string | null,"processing_error"?: string | null,"received_at"?: string,"waba_ids"?: (string)[]
+                  }
+                  Relationships: [
+
+                  ]
                 }
           }
           Views: {
@@ -478,8 +550,11 @@ isOneToOne: false
 "anonymize_expired_orders":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"assert_fulfillment_details":
+{ Args: { "p_delivery_address": string,"p_fulfillment_type": string }; Returns: undefined
+                           },
 "assert_order_details":
-{ Args: { "p_customer_email": string,"p_customer_name": string,"p_customer_phone": string,"p_general_notes": string,"p_pickup_at": string,"p_pickup_store_id": string | null }; Returns: undefined
+{ Args: { "p_customer_email": string,"p_customer_name": string,"p_customer_phone": string,"p_general_notes": string,"p_pickup_at": string,"p_pickup_store_id": string }; Returns: undefined
                            },
 "assert_valid_items":
 { Args: { "p_items": Json }; Returns: undefined
@@ -489,9 +564,6 @@ isOneToOne: false
                            },
 "assert_valid_seasonal_revision_items":
 { Args: { "p_campaign_id": string,"p_items": Json,"p_order_id": string }; Returns: undefined
-                           },
-"assert_fulfillment_details":
-{ Args: { "p_delivery_address": string,"p_fulfillment_type": string }; Returns: undefined
                            },
 "can_read_order":
 { Args: { "target": Omit<Database["public"]['Tables']["orders"]['Row'], Database["public"]['Tables']["orders"]['ComputedFields']> }; Returns: boolean
@@ -522,10 +594,10 @@ isOneToOne: false
         isSetofReturn: true
       } },
 "create_order":
-{ Args: { "p_customer_email": string,"p_customer_name": string,"p_customer_phone": string,"p_delivery_address": string,"p_fulfillment_type": string,"p_general_notes": string,"p_idempotency_key": string,"p_items": Json,"p_ordering_store_id"?: string,"p_pickup_at": string,"p_pickup_store_id": string | null }; Returns: string
+{ Args: { "p_customer_email": string,"p_customer_name": string,"p_customer_phone": string,"p_delivery_address": string | null,"p_fulfillment_type": string,"p_general_notes": string,"p_idempotency_key": string,"p_items": Json,"p_ordering_store_id"?: string,"p_pickup_at": string,"p_pickup_store_id": string | null }; Returns: string
                            },
 "create_seasonal_order":
-{ Args: { "p_campaign_id": string,"p_customer_email": string,"p_customer_name": string,"p_customer_phone": string,"p_delivery_address": string,"p_fulfillment_type": string,"p_general_notes": string,"p_idempotency_key": string,"p_items": Json,"p_ordering_store_id"?: string,"p_pickup_at": string,"p_pickup_slot_id": string }; Returns: string
+{ Args: { "p_campaign_id": string,"p_customer_email": string,"p_customer_name": string,"p_customer_phone": string,"p_delivery_address": string | null,"p_fulfillment_type": string,"p_general_notes": string,"p_idempotency_key": string,"p_items": Json,"p_ordering_store_id"?: string,"p_pickup_at": string,"p_pickup_slot_id": string }; Returns: string
                            },
 "current_profile_location":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -539,28 +611,31 @@ isOneToOne: false
 "insert_seasonal_revision_items":
 { Args: { "p_campaign_id": string,"p_items": Json,"p_revision_id": string }; Returns: undefined
                            },
+"item_unit_weights":
+{ Args: { "p_item": Json }; Returns: (number)[]
+                           },
+"record_whatsapp_message_status":
+{ Args: { "p_conversation_id": string | null,"p_event_key": string,"p_payload": NonNullable<Json>,"p_phone_number_id": string,"p_pricing_category": string | null,"p_provider_message_id": string,"p_recipient_key": string,"p_recipient_participant_phone": string | null,"p_recipient_participant_user_id": string | null,"p_recipient_phone": string | null,"p_recipient_user_id": string | null,"p_status": string,"p_status_timestamp": string }; Returns: undefined
+                           },
 "reject_order":
 { Args: { "p_expected_version": number,"p_order_id": string,"p_reason"?: string }; Returns: undefined
                            },
-"record_whatsapp_message_status":
-{ Args: { "p_conversation_id": string | null,"p_event_key": string,"p_payload": Json,"p_phone_number_id": string,"p_pricing_category": string | null,"p_provider_message_id": string,"p_recipient_key": string,"p_recipient_participant_phone": string | null,"p_recipient_participant_user_id": string | null,"p_recipient_phone": string | null,"p_recipient_user_id": string | null,"p_status": string,"p_status_timestamp": string }; Returns: undefined
+"save_weekly_menu_order":
+{ Args: { "p_items": Json,"p_menu_title": string,"p_reference_date": string,"p_source_updated_at": string }; Returns: string
                            },
 "search_orders":
 { Args: { "p_query": string }; Returns: {
               "order_id": string
             }[]
-                          },
-"save_weekly_menu_order":
-{ Args: { "p_items": Json,"p_menu_title": string,"p_reference_date": string,"p_source_updated_at": string }; Returns: string
                            },
 "submit_order_revision":
-{ Args: { "p_customer_email": string,"p_customer_name": string,"p_customer_phone": string,"p_delivery_address": string,"p_fulfillment_type": string,"p_general_notes": string,"p_items": Json,"p_order_id": string,"p_pickup_at": string,"p_pickup_store_id": string | null }; Returns: number
+{ Args: { "p_customer_email": string,"p_customer_name": string,"p_customer_phone": string,"p_delivery_address": string | null,"p_fulfillment_type": string,"p_general_notes": string,"p_items": Json,"p_order_id": string,"p_pickup_at": string,"p_pickup_store_id": string | null }; Returns: number
                            },
 "submit_seasonal_order_revision":
-{ Args: { "p_customer_email": string,"p_customer_name": string,"p_customer_phone": string,"p_delivery_address": string,"p_fulfillment_type": string,"p_general_notes": string,"p_items": Json,"p_order_id": string,"p_pickup_at": string,"p_pickup_slot_id": string }; Returns: number
+{ Args: { "p_customer_email": string,"p_customer_name": string,"p_customer_phone": string,"p_delivery_address": string | null,"p_fulfillment_type": string,"p_general_notes": string,"p_items": Json,"p_order_id": string,"p_pickup_at": string,"p_pickup_slot_id": string }; Returns: number
                            },
-"skip_email_without_recipient":
-{ Args: Record<PropertyKey, never>; Returns: unknown
+"valid_variation_prices":
+{ Args: { "p_prices": Json,"p_variations": (string)[] }; Returns: boolean
                            }
           }
           Enums: {
