@@ -33,10 +33,20 @@ export interface WhatsAppMessageStatus {
   payload: NonNullable<Json>;
 }
 
+export interface WhatsAppTemplateStatusUpdate {
+  provider_template_id: string | null;
+  waba_id: string;
+  status: string;
+  template_name: string | null;
+  template_language: string | null;
+  rejection_reason: string | null;
+}
+
 export interface ExtractedWhatsAppWebhook {
   wabaIds: string[];
   messages: WhatsAppIncomingMessage[];
   statuses: WhatsAppMessageStatus[];
+  templateStatusUpdates: WhatsAppTemplateStatusUpdate[];
 }
 
 function isRecord(value: Json | undefined): value is JsonRecord {
@@ -53,6 +63,11 @@ function asArray(value: Json | undefined): Json[] {
 
 function asString(value: Json | undefined): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function asIdentifier(value: Json | undefined): string | null {
+  if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return String(value);
+  return asString(value);
 }
 
 function unixTimestamp(value: Json | undefined): string | null {
@@ -124,9 +139,10 @@ export function extractWhatsAppWebhook(payload: Json): ExtractedWhatsAppWebhook 
   const wabaIds = new Set<string>();
   const messages: WhatsAppIncomingMessage[] = [];
   const statuses: WhatsAppMessageStatus[] = [];
+  const templateStatusUpdates: WhatsAppTemplateStatusUpdate[] = [];
 
   if (!root || asString(root.object) !== "whatsapp_business_account") {
-    return { wabaIds: [], messages, statuses };
+    return { wabaIds: [], messages, statuses, templateStatusUpdates };
   }
 
   for (const entryValue of asArray(root.entry)) {
@@ -138,7 +154,27 @@ export function extractWhatsAppWebhook(payload: Json): ExtractedWhatsAppWebhook 
     for (const changeValue of asArray(entry.changes)) {
       const change = asRecord(changeValue);
       const value = change ? asRecord(change.value) : null;
-      if (!change || asString(change.field) !== "messages" || !value) continue;
+      if (!change || !value) continue;
+
+      if (asString(change.field) === "message_template_status_update") {
+        const providerTemplateId = asIdentifier(value.message_template_id);
+        const status = asString(value.event)?.toUpperCase() ?? null;
+        const templateName = asString(value.message_template_name);
+        const templateLanguage = asString(value.message_template_language);
+        if (status && (providerTemplateId || (templateName && templateLanguage))) {
+          templateStatusUpdates.push({
+            provider_template_id: providerTemplateId,
+            waba_id: wabaId,
+            status,
+            template_name: templateName,
+            template_language: templateLanguage,
+            rejection_reason: asString(value.reason),
+          });
+        }
+        continue;
+      }
+
+      if (asString(change.field) !== "messages") continue;
 
       const metadata = asRecord(value.metadata);
       const phoneNumberId = metadata ? asString(metadata.phone_number_id) : null;
@@ -201,5 +237,5 @@ export function extractWhatsAppWebhook(payload: Json): ExtractedWhatsAppWebhook 
     }
   }
 
-  return { wabaIds: [...wabaIds], messages, statuses };
+  return { wabaIds: [...wabaIds], messages, statuses, templateStatusUpdates };
 }

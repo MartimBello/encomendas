@@ -6,6 +6,7 @@ import {
   createWhatsAppMessageTemplate,
   listWhatsAppMessageTemplates,
   sendWhatsAppTemplateMessage,
+  updateWhatsAppMessageTemplate,
 } from "@/lib/whatsapp-client";
 
 afterEach(() => {
@@ -108,6 +109,47 @@ describe("WhatsApp Cloud API client", () => {
         parameterCount: 2,
       }],
     });
+  });
+
+  it("updates a template body through the Meta template endpoint", async () => {
+    vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "test-token");
+    vi.stubEnv("WHATSAPP_GRAPH_API_VERSION", "v25.0");
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        id: "template-id",
+        components: [
+          { type: "BODY", text: "Mensagem anterior {{1}}." },
+          { type: "FOOTER", text: "Obrigado." },
+        ],
+      }), { status: 200, headers: { "Content-Type": "application/json" } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        id: "template-id",
+        status: "PENDING",
+        category: "UTILITY",
+      }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(updateWhatsAppMessageTemplate({
+      providerTemplateId: "template-id",
+      category: "UTILITY",
+      body: "Olá {{1}}, encomenda {{2}} atualizada.",
+      sampleValues: ["Maria", "NATAL-1042"],
+    })).resolves.toEqual({ ok: true, status: "PENDING", category: "UTILITY" });
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "https://graph.facebook.com/v25.0/template-id",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          category: "UTILITY",
+          components: [{
+            type: "BODY",
+            text: "Olá {{1}}, encomenda {{2}} atualizada.",
+            example: { body_text: [["Maria", "NATAL-1042"]] },
+          }, { type: "FOOTER", text: "Obrigado." }],
+        }),
+      }),
+    );
   });
 
   it("returns Meta error details for a rejected message", async () => {

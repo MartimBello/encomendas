@@ -16,6 +16,7 @@ type MetaMessageResponse = {
 type MetaTemplateComponent = {
   type?: string;
   text?: string;
+  [key: string]: unknown;
 };
 
 type MetaTemplate = {
@@ -43,6 +44,8 @@ type MetaTemplateMutationResponse = {
   error?: MetaError;
 };
 
+type MetaTemplateReadResponse = MetaTemplate & { error?: MetaError };
+
 export type WhatsAppSendResult =
   | { ok: true; messageId: string; waId: string | null }
   | { ok: false; code: string; message: string };
@@ -66,6 +69,10 @@ export type WhatsAppTemplateManagementResult =
 
 export type WhatsAppTemplateCreateResult =
   | { ok: true; providerTemplateId: string; status: string; category: string }
+  | { ok: false; code: string; message: string };
+
+export type WhatsAppTemplateUpdateResult =
+  | { ok: true; status: string; category: string }
   | { ok: false; code: string; message: string };
 
 export function getWhatsAppSendConfiguration() {
@@ -222,6 +229,73 @@ export async function createWhatsAppMessageTemplate(input: {
       providerTemplateId: payload.id,
       status: payload.status?.toUpperCase() ?? "PENDING",
       category: payload.category?.toUpperCase() ?? "UTILITY",
+    };
+  } catch (error) {
+    return networkFailure(error);
+  }
+}
+
+export async function updateWhatsAppMessageTemplate(input: {
+  providerTemplateId: string;
+  category: "UTILITY" | "MARKETING" | "AUTHENTICATION";
+  body: string;
+  sampleValues: string[];
+}): Promise<WhatsAppTemplateUpdateResult> {
+  const configuration = getWhatsAppSendConfiguration();
+  if (!configuration.accessToken) {
+    return { ok: false, code: "not_configured", message: "A gestão de modelos da Meta não está configurada." };
+  }
+
+  try {
+    const templateUrl = `https://graph.facebook.com/${configuration.apiVersion}/${encodeURIComponent(input.providerTemplateId)}`;
+    const currentResponse = await fetch(`${templateUrl}?fields=components`, {
+      headers: { Authorization: `Bearer ${configuration.accessToken}` },
+      signal: AbortSignal.timeout(20_000),
+      cache: "no-store",
+    });
+    const currentPayload = await currentResponse.json().catch(() => ({})) as MetaTemplateReadResponse;
+    if (!currentResponse.ok) {
+      return metaFailure(
+        currentPayload.error,
+        currentResponse.status,
+        `A Meta respondeu com o estado HTTP ${currentResponse.status}.`,
+      );
+    }
+    const currentComponents = currentPayload.components ?? [];
+    if (!currentComponents.some((component) => component.type?.toUpperCase() === "BODY")) {
+      return { ok: false, code: "invalid_template", message: "O modelo da Meta não contém um corpo editável." };
+    }
+    const components = currentComponents.map((component) => {
+      if (component.type?.toUpperCase() !== "BODY") return component;
+      const updated: MetaTemplateComponent = { ...component, text: input.body };
+      if (input.sampleValues.length) updated.example = { body_text: [input.sampleValues] };
+      else delete updated.example;
+      return updated;
+    });
+
+    const response = await fetch(
+      templateUrl,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${configuration.accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          category: input.category,
+          components,
+        }),
+        signal: AbortSignal.timeout(20_000),
+      },
+    );
+    const payload = await response.json().catch(() => ({})) as MetaTemplateMutationResponse;
+    if (!response.ok) {
+      return metaFailure(payload.error, response.status, `A Meta respondeu com o estado HTTP ${response.status}.`);
+    }
+    return {
+      ok: true,
+      status: payload.status?.toUpperCase() ?? "PENDING",
+      category: payload.category?.toUpperCase() ?? input.category,
     };
   } catch (error) {
     return networkFailure(error);

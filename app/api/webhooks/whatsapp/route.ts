@@ -10,6 +10,18 @@ import {
 export const runtime = "nodejs";
 
 const MAX_WEBHOOK_BYTES = 3 * 1024 * 1024;
+const TEMPLATE_STATUSES = new Set([
+  "APPROVED",
+  "IN_APPEAL",
+  "PENDING",
+  "REJECTED",
+  "PENDING_DELETION",
+  "DELETED",
+  "DISABLED",
+  "PAUSED",
+  "LIMIT_EXCEEDED",
+  "ARCHIVED",
+]);
 
 export function GET(request: Request) {
   const verifyToken = process.env.WHATSAPP_VERIFY_TOKEN;
@@ -100,6 +112,30 @@ export async function POST(request: Request) {
         p_pricing_category: status.pricing_category,
         p_payload: status.payload,
       });
+      if (error) throw error;
+    }
+
+    const configuredWabaId = process.env.WHATSAPP_BUSINESS_ACCOUNT_ID;
+    for (const update of extracted.templateStatusUpdates) {
+      if (!TEMPLATE_STATUSES.has(update.status)) continue;
+      if (configuredWabaId && update.waba_id !== configuredWabaId) continue;
+      let query = admin
+        .from("whatsapp_message_templates")
+        .update({
+          status: update.status,
+          rejection_reason: update.status === "REJECTED" ? update.rejection_reason : null,
+          last_synced_at: new Date().toISOString(),
+        });
+      if (update.provider_template_id) {
+        query = query.eq("provider_template_id", update.provider_template_id);
+      } else if (update.template_name && update.template_language) {
+        query = query
+          .eq("name", update.template_name)
+          .eq("language", update.template_language);
+      } else {
+        continue;
+      }
+      const { error } = await query;
       if (error) throw error;
     }
 

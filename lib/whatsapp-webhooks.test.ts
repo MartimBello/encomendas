@@ -59,6 +59,39 @@ describe("WhatsApp webhook extraction", () => {
         payload: payload.entry[0].changes[0].value.messages[0],
       }],
       statuses: [],
+      templateStatusUpdates: [],
+    });
+  });
+
+  it("extracts approved template status updates", () => {
+    const payload = {
+      object: "whatsapp_business_account",
+      entry: [{
+        id: "waba-1",
+        changes: [{
+          field: "message_template_status_update",
+          value: {
+            event: "APPROVED",
+            message_template_id: 123456789,
+            message_template_name: "seasonal_order_confirmation",
+            message_template_language: "pt_PT",
+          },
+        }],
+      }],
+    };
+
+    expect(extractWhatsAppWebhook(payload)).toEqual({
+      wabaIds: ["waba-1"],
+      messages: [],
+      statuses: [],
+      templateStatusUpdates: [{
+        provider_template_id: "123456789",
+        waba_id: "waba-1",
+        status: "APPROVED",
+        template_name: "seasonal_order_confirmation",
+        template_language: "pt_PT",
+        rejection_reason: null,
+      }],
     });
   });
 
@@ -114,6 +147,7 @@ describe("WhatsApp webhook extraction", () => {
       wabaIds: [],
       messages: [],
       statuses: [],
+      templateStatusUpdates: [],
     });
   });
 });
