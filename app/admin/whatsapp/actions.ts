@@ -64,10 +64,11 @@ export async function createWhatsAppMessageTemplateAction(
   name: string,
   language: string,
   body: string,
+  parameterMapping: string[] = [],
 ): Promise<ActionResult> {
   const actor = await requireProfile(["admin"]);
   const validatedName = validateWhatsAppTemplateName(name);
-  const prepared = prepareMetaWhatsAppTemplate(body);
+  const prepared = prepareMetaWhatsAppTemplate(body, parameterMapping);
   if (!validatedName.ok) return { ok: false, message: validatedName.message };
   if (!knownLanguages.has(language)) return { ok: false, message: "Idioma do modelo inválido." };
   if (!prepared.ok) return { ok: false, message: prepared.message };

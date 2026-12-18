@@ -54,9 +54,13 @@ export const whatsappTemplateExampleValues: WhatsAppTemplateValues = {
 
 export function validateWhatsAppTemplate(body: string) {
   const trimmed = body.trim();
-  const unknownTokens = [...trimmed.matchAll(tokenPattern)]
-    .map((match) => match[1])
-    .filter((token, index, tokens) => !allowedTokens.has(token) && tokens.indexOf(token) === index);
+  const unknownTokens = [...trimmed.matchAll(anyTokenPattern)]
+    .map((match) => match[1].trim())
+    .filter((token, index, tokens) => (
+      !allowedTokens.has(token)
+      && !/^[1-9]\d*$/.test(token)
+      && tokens.indexOf(token) === index
+    ));
 
   if (!trimmed) return { ok: false as const, message: "Escreva a mensagem de confirmação." };
   if (trimmed.length > 1024) return { ok: false as const, message: "O corpo do modelo não pode exceder 1024 caracteres." };
@@ -75,9 +79,27 @@ export function validateWhatsAppTemplateName(name: string) {
   return { ok: true as const, name: normalized };
 }
 
-export function prepareMetaWhatsAppTemplate(body: string) {
+export function prepareMetaWhatsAppTemplate(body: string, positionalMapping: string[] = []) {
   const validation = validateWhatsAppTemplate(body);
   if (!validation.ok) return validation;
+
+  const placeholders = [...validation.body.matchAll(anyTokenPattern)].map((match) => match[1].trim());
+  const hasPositionalParameters = placeholders.some((placeholder) => /^[1-9]\d*$/.test(placeholder));
+  const hasSemanticParameters = placeholders.some((placeholder) => allowedTokens.has(placeholder));
+  if (hasPositionalParameters && hasSemanticParameters) {
+    return {
+      ok: false as const,
+      message: "Não misture variáveis posicionais como {{1}} com campos como {{order_number}}.",
+    };
+  }
+  if (hasPositionalParameters) {
+    const prepared = prepareMetaPositionalWhatsAppTemplate(validation.body, positionalMapping);
+    if (!prepared.ok) return prepared;
+    return {
+      ...prepared,
+      providerBody: prepared.body,
+    };
+  }
 
   const parameterMapping: WhatsAppTemplateToken[] = [];
   const providerBody = validation.body.replace(tokenPattern, (match, token: string) => {
@@ -118,6 +140,9 @@ export function prepareMetaPositionalWhatsAppTemplate(body: string, mapping: str
 
   const parameterIndexes = new Set(placeholders.map(Number));
   const parameterCount = whatsappPositionalParameterCount(trimmed);
+  if (parameterCount > 100) {
+    return { ok: false as const, message: "O modelo não pode ter mais de 100 variáveis." };
+  }
   for (let index = 1; index <= parameterCount; index += 1) {
     if (!parameterIndexes.has(index)) {
       return { ok: false as const, message: `A variável {{${index}}} está em falta.` };

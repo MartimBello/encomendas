@@ -77,6 +77,40 @@ describe("WhatsApp confirmation templates", () => {
     )).toBe("Olá Maria Silva, encomenda ENC-20261217-00001 para Maria Silva.");
   });
 
+  it("prepares pasted positional templates with examples for every Meta variable", () => {
+    const body = "Confirmamos a encomenda {{1}} para {{2}} às {{3}}.\n{{4}}\n{{5}}\n{{6}}\nObservações: {{7}}";
+    expect(prepareMetaWhatsAppTemplate(body, [
+      "order_number",
+      "service_date",
+      "service_time",
+      "service_location",
+      "items",
+      "estimated_total",
+      "observations",
+    ])).toMatchObject({
+      ok: true,
+      providerBody: body,
+      parameterMapping: [
+        "order_number",
+        "service_date",
+        "service_time",
+        "service_location",
+        "items",
+        "estimated_total",
+        "observations",
+      ],
+      sampleValues: [
+        "NATAL-1042",
+        "24/12/2026",
+        "15:30",
+        "Loja de Lisboa",
+        "1 × Peru assado, 2 × Bolo-rei",
+        "84,50 €",
+        "Gerais: tocar à campainha\n• Bolo-rei: sem fruta cristalizada",
+      ],
+    });
+  });
+
   it("validates edited positional templates and their order-field mapping", () => {
     expect(prepareMetaPositionalWhatsAppTemplate(
       "Olá {{1}}, encomenda {{2}} atualizada.",

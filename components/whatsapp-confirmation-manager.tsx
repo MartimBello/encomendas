@@ -305,6 +305,7 @@ export function WhatsAppConfirmationManager({
   const [newTemplateName, setNewTemplateName] = useState("");
   const [newTemplateLanguage, setNewTemplateLanguage] = useState("pt_PT");
   const [newTemplateBody, setNewTemplateBody] = useState(defaultWhatsAppConfirmationTemplate);
+  const [newTemplateParameterMapping, setNewTemplateParameterMapping] = useState<string[]>([]);
   const [selectedField, setSelectedField] = useState<WhatsAppTemplateToken>("customer_name");
   const [selectedTemplateId, setSelectedTemplateId] = useState(initialSelectedTemplateId ?? "");
   const [savedTemplateId, setSavedTemplateId] = useState(initialSelectedTemplateId ?? "");
@@ -318,7 +319,12 @@ export function WhatsAppConfirmationManager({
   const [sending, startSending] = useTransition();
 
   const selectedTemplate = templates.find((template) => template.id === selectedTemplateId) ?? null;
-  const draftValidation = prepareMetaWhatsAppTemplate(newTemplateBody);
+  const newTemplateParameterCount = Math.min(100, whatsappPositionalParameterCount(newTemplateBody));
+  const newTemplateEffectiveMapping = Array.from(
+    { length: newTemplateParameterCount },
+    (_, index) => newTemplateParameterMapping[index] ?? "",
+  );
+  const draftValidation = prepareMetaWhatsAppTemplate(newTemplateBody, newTemplateEffectiveMapping);
   const nameValidation = validateWhatsAppTemplateName(newTemplateName);
   const mappingValidation = selectedTemplate
     ? validateWhatsAppParameterMapping(parameterMapping, selectedTemplate.parameterCount)
@@ -364,6 +370,7 @@ export function WhatsAppConfirmationManager({
         nameValidation.name,
         newTemplateLanguage,
         newTemplateBody,
+        newTemplateEffectiveMapping,
       );
       if (!result.ok) {
         toast.error(result.message);
@@ -371,8 +378,18 @@ export function WhatsAppConfirmationManager({
       }
       toast.success(result.message);
       setNewTemplateName("");
+      setNewTemplateParameterMapping([]);
       router.refresh();
     });
+  }
+
+  function updateNewTemplateMapping(index: number, token: string) {
+    setNewTemplateParameterMapping((current) => updateWhatsAppParameterMapping(
+      current,
+      index,
+      token as WhatsAppTemplateToken,
+      newTemplateParameterCount,
+    ));
   }
 
   function syncTemplates() {
@@ -575,7 +592,7 @@ export function WhatsAppConfirmationManager({
             <FieldDescription>{newTemplateBody.length} de 1024 caracteres. A Meta recebe exemplos para todos os campos.</FieldDescription>
             {!draftValidation.ok && <FieldError>{draftValidation.message}</FieldError>}
           </Field>
-          <Field>
+          {newTemplateParameterCount === 0 && <Field>
             <FieldLabel htmlFor="meta-template-field">Inserir campo da encomenda</FieldLabel>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Select value={selectedField} onValueChange={(value) => setSelectedField(value as WhatsAppTemplateToken)}>
@@ -588,7 +605,25 @@ export function WhatsAppConfirmationManager({
               </Select>
               <Button type="button" variant="outline" onClick={insertField}><Braces data-icon="inline-start" />Inserir</Button>
             </div>
-          </Field>
+          </Field>}
+          {Array.from({ length: newTemplateParameterCount }, (_, index) => <Field key={index}>
+            <FieldLabel htmlFor={`new-template-parameter-${index + 1}`}>Variável {`{{${index + 1}}}`}</FieldLabel>
+            <Select
+              value={newTemplateEffectiveMapping[index] ?? ""}
+              onValueChange={(value) => updateNewTemplateMapping(index, value)}
+            >
+              <SelectTrigger id={`new-template-parameter-${index + 1}`}>
+                <SelectValue placeholder="Escolha um campo da encomenda" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {whatsappTemplateFields.map((field) => (
+                    <SelectItem key={field.token} value={field.token}>{field.label}</SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </Field>)}
           <Button
             type="button"
             className="self-start"
