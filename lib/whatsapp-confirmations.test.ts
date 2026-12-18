@@ -8,6 +8,7 @@ import {
   renderMetaWhatsAppTemplate,
   renderWhatsAppTemplate,
   shouldListWhatsAppConfirmationOrder,
+  updateWhatsAppParameterMapping,
   validateWhatsAppTemplate,
 } from "@/lib/whatsapp-confirmations";
 
@@ -96,6 +97,15 @@ describe("WhatsApp confirmation templates", () => {
       ok: false,
       message: "Ao editar, use apenas variáveis posicionais como {{1}} e {{2}}.",
     });
+  });
+
+  it("extends an outdated campaign mapping when a new field is associated", () => {
+    expect(updateWhatsAppParameterMapping(
+      ["customer_name", "order_number"],
+      2,
+      "observations",
+      3,
+    )).toEqual(["customer_name", "order_number", "observations"]);
   });
 
   it("excludes cancelled orders from WhatsApp confirmation management", () => {
