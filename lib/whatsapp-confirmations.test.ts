@@ -21,6 +21,7 @@ const order = {
     customer_name: "Maria Silva",
     pickup_at: "2026-12-23T15:30:00.000Z",
     fulfillment_type: "pickup",
+    general_notes: "Ligar antes do levantamento",
     items: [{
       product_id: null,
       product_name: "Bolo-rei",
@@ -37,12 +38,15 @@ describe("WhatsApp confirmation templates", () => {
   it("renders order fields and formatted item details", () => {
     const values = buildWhatsAppTemplateValues(order);
     const rendered = renderWhatsAppTemplate(
-      "Olá {{customer_name}} · {{order_number}}\n{{items}}\n{{estimated_total}}",
+      "Olá {{customer_name}} · {{order_number}}\n{{items}}\n{{observations}}\n{{estimated_total}}",
       values,
     );
 
     expect(rendered).toContain("Olá Maria Silva · ENC-20261217-00001");
-    expect(rendered).toContain("• 2 un. — Bolo-rei · Grande (Sem fruta)");
+    expect(values.items).toBe("• 2 un. — Bolo-rei · Grande");
+    expect(values.items).not.toContain("Sem fruta");
+    expect(values.observations).toBe("Gerais: Ligar antes do levantamento\n• Bolo-rei · Grande: Sem fruta");
+    expect(rendered).toContain(values.observations);
     expect(rendered).toContain("32,00 €");
   });
 

@@ -11,6 +11,7 @@ export const whatsappTemplateFields = [
   { token: "service_location", label: "Local do serviço" },
   { token: "ordering_store", label: "Loja que registou" },
   { token: "items", label: "Lista de artigos" },
+  { token: "observations", label: "Observações" },
   { token: "estimated_total", label: "Total estimado" },
 ] as const;
 
@@ -47,6 +48,7 @@ export const whatsappTemplateExampleValues: WhatsAppTemplateValues = {
   service_location: "Loja de Lisboa",
   ordering_store: "Loja de Lisboa",
   items: "1 × Peru assado, 2 × Bolo-rei",
+  observations: "Gerais: tocar à campainha\n• Bolo-rei: sem fruta cristalizada",
   estimated_total: "84,50 €",
 };
 
@@ -166,10 +168,18 @@ export function buildWhatsAppTemplateValues(order: Order): WhatsAppTemplateValue
   const revision = order.revision;
   const service = revision ? pickupSlotParts(revision.pickup_at) : { date: "", time: "" };
   const revenue = orderRevenueEstimate(revision?.items);
-  const items = (revision?.items ?? []).map((item) => {
+  const items = (revision?.items ?? []).map((item) => (
+    `• ${formatItemQuantity(item)} — ${formatProductName(item.product_name, item.variation_name)}`
+  )).join("\n");
+  const itemObservations = (revision?.items ?? []).flatMap((item) => {
     const note = item.item_note?.trim();
-    return `• ${formatItemQuantity(item)} — ${formatProductName(item.product_name, item.variation_name)}${note ? ` (${note})` : ""}`;
-  }).join("\n");
+    return note ? [`• ${formatProductName(item.product_name, item.variation_name)}: ${note}`] : [];
+  });
+  const generalObservations = revision?.general_notes?.trim();
+  const observations = [
+    ...(generalObservations ? [`Gerais: ${generalObservations}`] : []),
+    ...itemObservations,
+  ].join("\n");
 
   return {
     customer_name: revision?.customer_name?.trim() || "Cliente",
@@ -182,6 +192,7 @@ export function buildWhatsAppTemplateValues(order: Order): WhatsAppTemplateValue
       : order.pickup_store?.name ?? "Loja a confirmar",
     ordering_store: order.ordering_store?.name ?? "Loja a confirmar",
     items: items || "Artigos a confirmar",
+    observations: observations || "Sem observações",
     estimated_total: revenue
       ? `${formatCurrency(revenue.totalCents)}${revenue.complete ? "" : " (estimativa parcial)"}`
       : "A confirmar",
