@@ -41,7 +41,7 @@ const allowedTokens = new Set<string>(whatsappTemplateFields.map((field) => fiel
 
 export const whatsappTemplateExampleValues: WhatsAppTemplateValues = {
   customer_name: "Maria Silva",
-  order_number: "NATAL-1042",
+  order_number: "01042",
   campaign_name: "Natal 2026",
   service_date: "24/12/2026",
   service_time: "15:30",
@@ -185,6 +185,11 @@ export function normalizeWhatsAppTemplateParameter(value: string) {
   return value.replace(/\s+/g, " ").trim();
 }
 
+export function whatsappOrderReference(orderNumber: string) {
+  const normalized = orderNumber.trim();
+  return normalized.match(/(\d+)$/)?.[1] ?? normalized;
+}
+
 export function whatsappTemplateParameters(mapping: WhatsAppTemplateToken[], values: WhatsAppTemplateValues) {
   return mapping.map((token) => normalizeWhatsAppTemplateParameter(values[token]));
 }
@@ -227,7 +232,7 @@ export function buildWhatsAppTemplateValues(order: Order): WhatsAppTemplateValue
 
   return {
     customer_name: revision?.customer_name?.trim() || "Cliente",
-    order_number: order.order_number,
+    order_number: whatsappOrderReference(order.order_number),
     campaign_name: order.campaign?.name ?? "Campanha sazonal",
     service_date: service.date ? formatDate(`${service.date}T12:00:00Z`) : "Data a confirmar",
     service_time: service.time || "Hora a confirmar",
