@@ -74,6 +74,7 @@ function order(options: {
       customer_name: options.customerName === undefined ? "Joana Coração" : options.customerName,
       customer_email: "joana@example.pt",
       customer_phone: options.customerPhone === undefined ? "912345678" : options.customerPhone,
+      customer_nif: null,
       pickup_store_id: fulfillment === "pickup" ? pickupStoreId : null,
       pickup_at: options.date ?? "2026-12-24T10:00:00Z",
       fulfillment_type: fulfillment,

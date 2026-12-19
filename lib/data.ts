@@ -50,7 +50,7 @@ const orderListSelect = `
   ordering_store:locations!orders_ordering_store_id_fkey(id,name,address),
   pickup_store:locations!orders_pickup_store_id_fkey(id,name,address),
   campaign:seasonal_campaigns(id,name,slug),
-  revision:order_revisions!orders_current_revision_fk(id,order_id,version,customer_name,customer_email,customer_phone,pickup_store_id,pickup_at,fulfillment_type,delivery_address,general_notes,created_at,anonymized_at)
+  revision:order_revisions!orders_current_revision_fk(id,order_id,version,customer_name,customer_email,customer_phone,customer_nif,pickup_store_id,pickup_at,fulfillment_type,delivery_address,general_notes,created_at,anonymized_at)
 `;
 
 export async function getWeeklyMenuOrder(referenceDate: string) {

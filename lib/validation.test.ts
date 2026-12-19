@@ -6,6 +6,7 @@ const validOrder = {
   customer_name: "Maria Silva",
   customer_email: "maria@example.pt",
   customer_phone: "912345678",
+  customer_nif: "123456789",
   pickup_store_id: "10000000-0000-0000-0000-000000000002",
   pickup_at: "2026-12-10T10:00:00.000Z",
   fulfillment_type: "pickup",
@@ -21,6 +22,9 @@ describe("order validation", () => {
   it("rejects non-positive unit weights", () => expect(orderPayloadSchema.safeParse({ ...validOrder, items: [{ ...validOrder.items[0], unit_weights: [0] }] }).success).toBe(false));
   it("accepts an empty customer email", () => expect(orderPayloadSchema.safeParse({ ...validOrder, customer_email: "" }).success).toBe(true));
   it("rejects an invalid customer email", () => expect(orderPayloadSchema.safeParse({ ...validOrder, customer_email: "bad" }).success).toBe(false));
+  it("accepts an empty customer NIF", () => expect(orderPayloadSchema.safeParse({ ...validOrder, customer_nif: "" }).success).toBe(true));
+  it("accepts a 9-digit customer NIF", () => expect(orderPayloadSchema.safeParse({ ...validOrder, customer_nif: "501964843" }).success).toBe(true));
+  it("rejects a malformed customer NIF", () => expect(orderPayloadSchema.safeParse({ ...validOrder, customer_nif: "123ABC" }).success).toBe(false));
   it("requires at least one item", () => expect(orderPayloadSchema.safeParse({ ...validOrder, items: [] }).success).toBe(false));
   it("rejects non-positive quantities", () => expect(orderPayloadSchema.safeParse({ ...validOrder, items: [{ ...validOrder.items[0], quantity: 0 }] }).success).toBe(false));
   it("requires an address for home delivery", () => expect(orderPayloadSchema.safeParse({ ...validOrder, fulfillment_type: "delivery", delivery_address: "" }).success).toBe(false));

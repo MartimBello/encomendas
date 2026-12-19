@@ -1,5 +1,5 @@
 begin;
-select plan(50);
+select plan(54);
 truncate table public.orders cascade;
 
 update public.products
@@ -41,7 +41,7 @@ select lives_ok(
     ((date_trunc('week', now() at time zone 'Europe/Lisbon') + interval '2 weeks 10 hours') at time zone 'Europe/Lisbon'),
     '',
     '[{"product_id":"30000000-0000-4000-8000-000000000001","variation":"Com recheio","quantity":1,"note":""},{"product_id":"30000000-0000-4000-8000-000000000001","variation":"Sem recheio","quantity":1,"note":""}]'::jsonb,
-    'pickup', null, null
+    'pickup', null, null, '501964843'
   ) $$,
   'store can create a valid order'
 );
@@ -55,6 +55,13 @@ select is((select count(*)::integer from public.order_items), 2, 'different vari
 select is((select string_agg(variation_name, ', ' order by variation_name) from public.order_items), 'Com recheio, Sem recheio', 'regular order lines snapshot their selected variations');
 select is((select count(*)::integer from public.search_orders('joao goncalves')), 1, 'order search ignores accents in the query');
 select is((select count(*)::integer from public.search_orders('JOÃO GONÇALVES')), 1, 'order search remains case insensitive with accents');
+select is((select customer_nif from public.order_revisions where id = (select current_revision_id from public.orders limit 1)), '501964843', 'regular order stores the optional customer NIF');
+select is((select count(*)::integer from public.search_orders('501964843')), 1, 'order search finds the customer NIF');
+select throws_ok(
+  $$ select public.normalize_customer_nif('123') $$,
+  'P0001', 'O NIF deve ter 9 algarismos.',
+  'malformed customer NIFs are rejected in the database'
+);
 
 select is(
   public.create_order(
@@ -105,7 +112,7 @@ select lives_ok(
     ((date_trunc('week', now() at time zone 'Europe/Lisbon') + interval '2 weeks 10 hours') at time zone 'Europe/Lisbon'),
     'Sem cebola',
     '[{"product_id":"30000000-0000-4000-8000-000000000001","variation":"Com recheio","quantity":2,"note":""}]'::jsonb,
-    'pickup', null
+    'pickup', null, '123456789'
   ) $$,
   'origin store can revise an accepted order'
 );
@@ -113,6 +120,7 @@ select is((select status::text from public.orders limit 1), 'pending', 'revision
 select is((select current_version from public.orders limit 1), 2, 'revision increments the version');
 select is((select count(*)::integer from public.order_events where event_type = 'revised'), 1, 'revision is audited');
 select is((select count(*)::integer from public.notification_outbox where kind = 'revised_order'), 1, 'revision push is queued');
+select is((select customer_nif from public.order_revisions where id = (select current_revision_id from public.orders limit 1)), '123456789', 'regular revision stores the updated customer NIF');
 
 set local role authenticated;
 select is_empty(

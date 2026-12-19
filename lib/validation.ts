@@ -2,6 +2,7 @@ import { z } from "zod";
 
 const databaseUuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "Identificador inválido.");
 const optionalCustomerEmail = z.string().trim().max(254).refine((value) => value === "" || z.email().safeParse(value).success, "Indique um email válido.").transform((value) => value.toLowerCase());
+const optionalCustomerNif = z.string().trim().refine((value) => value === "" || /^\d{9}$/.test(value), "O NIF deve ter 9 algarismos.");
 
 export const orderItemSchema = z.object({
   product_id: databaseUuid,
@@ -35,6 +36,7 @@ export const orderPayloadSchema = z.object({
   customer_name: z.string().trim().min(2, "Indique o nome do cliente.").max(120),
   customer_email: optionalCustomerEmail,
   customer_phone: z.string().trim().max(40).default(""),
+  customer_nif: optionalCustomerNif.default(""),
   pickup_store_id: databaseUuid.nullable(),
   pickup_at: z.iso.datetime({ offset: true }),
   ...fulfillmentFields,
@@ -50,6 +52,7 @@ export const seasonalOrderPayloadSchema = z.object({
   customer_name: z.string().trim().min(2, "Indique o nome do cliente.").max(120),
   customer_email: optionalCustomerEmail,
   customer_phone: z.string().trim().max(40).default(""),
+  customer_nif: optionalCustomerNif.default(""),
   pickup_slot_id: databaseUuid,
   pickup_at: z.iso.datetime({ offset: true }),
   ...fulfillmentFields,
