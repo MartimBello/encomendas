@@ -1,5 +1,5 @@
 begin;
-select plan(24);
+select plan(25);
 
 select has_table('public', 'orders', 'orders table exists');
 select has_table('public', 'order_revisions', 'order revisions table exists');
@@ -16,9 +16,10 @@ select hasnt_column('public', 'order_items', 'unit_price_cents', 'order lines do
 select hasnt_column('public', 'order_items', 'estimated_total_cents', 'order lines do not store calculated totals');
 select has_column('public', 'order_revisions', 'fulfillment_type', 'order revisions snapshot the fulfillment type');
 select has_column('public', 'order_revisions', 'delivery_address', 'order revisions snapshot the delivery address');
+select has_column('public', 'order_revisions', 'customer_nif', 'order revisions can snapshot the optional customer NIF');
 select col_is_null('public', 'orders', 'pickup_store_id', 'delivery orders do not require a pickup store');
 select col_is_null('public', 'order_revisions', 'pickup_store_id', 'delivery revisions do not require a pickup store');
-select has_function('public', 'create_order', array['uuid','text','text','text','uuid','timestamp with time zone','text','jsonb','text','text','uuid'], 'create_order RPC exists');
+select has_function('public', 'create_order', array['uuid','text','text','text','uuid','timestamp with time zone','text','jsonb','text','text','uuid','text'], 'create_order RPC exists');
 select has_function('public', 'accept_order', array['uuid','integer'], 'accept_order RPC exists');
 select has_function('public', 'reject_order', array['uuid','integer','text'], 'reject_order RPC exists');
 select has_function('public', 'search_orders', array['text'], 'order search RPC exists');

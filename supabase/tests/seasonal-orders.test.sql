@@ -1,5 +1,5 @@
 begin;
-select plan(39);
+select plan(42);
 
 select has_table('public', 'seasonal_campaigns', 'seasonal campaigns table exists');
 select has_table('public', 'seasonal_products', 'seasonal products table exists');
@@ -10,8 +10,8 @@ select has_column('public', 'seasonal_products', 'category_id', 'seasonal produc
 select has_column('public', 'seasonal_products', 'variations', 'seasonal products can define variations');
 select has_column('public', 'order_items', 'seasonal_product_id', 'seasonal snapshots retain their stock identity');
 select has_column('public', 'order_items', 'variation_name', 'order lines snapshot their variation');
-select has_function('public', 'create_seasonal_order', array['uuid','uuid','text','text','text','uuid','timestamp with time zone','text','jsonb','text','text','uuid'], 'seasonal order RPC exists');
-select has_function('public', 'submit_seasonal_order_revision', array['uuid','text','text','text','uuid','timestamp with time zone','text','jsonb','text','text'], 'seasonal revision RPC exists');
+select has_function('public', 'create_seasonal_order', array['uuid','uuid','text','text','text','uuid','timestamp with time zone','text','jsonb','text','text','uuid','text'], 'seasonal order RPC exists');
+select has_function('public', 'submit_seasonal_order_revision', array['uuid','text','text','text','uuid','timestamp with time zone','text','jsonb','text','text','text'], 'seasonal revision RPC exists');
 
 insert into public.seasonal_campaigns (id, name, slug, description, ordering_opens_at, ordering_closes_at, active)
 values ('49000000-0000-4000-8000-000000000001', 'Natal teste', 'natal-teste', 'Menu de teste', now() - interval '1 day', now() + interval '1 day', true);
@@ -46,7 +46,7 @@ select lives_ok(
   $$ select public.create_seasonal_order(
     '550e8400-e29b-41d4-a716-446655440202', '49000000-0000-4000-8000-000000000001',
     'Cliente Sazonal', 'sazonal@example.pt', '912345678', '49200000-0000-4000-8000-000000000001', (((now() at time zone 'Europe/Lisbon')::date + 10) + time '10:00') at time zone 'Europe/Lisbon', 'Encomenda de Natal',
-    '[{"product_id":"49100000-0000-4000-8000-000000000001","variation":"Com recheio","quantity":2.5,"note":"Bem passado"}]'::jsonb, 'pickup', null, null
+    '[{"product_id":"49100000-0000-4000-8000-000000000001","variation":"Com recheio","quantity":2.5,"note":"Bem passado"}]'::jsonb, 'pickup', null, null, '501964843'
   ) $$,
   'store can create a seasonal order during its acceptance period'
 );
@@ -61,6 +61,7 @@ select is((select seasonal_product_id from public.order_items where revision_id 
 select is((select count(*)::integer from public.notification_outbox where kind = 'new_order' and order_id = (select id from public.orders where idempotency_key = '550e8400-e29b-41d4-a716-446655440202')), 0, 'seasonal order does not queue a kitchen acceptance push');
 select is((select count(*)::integer from public.notification_outbox where kind = 'order_accepted' and channel = 'email' and order_id = (select id from public.orders where idempotency_key = '550e8400-e29b-41d4-a716-446655440202')), 1, 'seasonal order queues its confirmation email');
 select is((select recipient from public.notification_outbox where kind = 'order_accepted' and channel = 'email' and order_id = (select id from public.orders where idempotency_key = '550e8400-e29b-41d4-a716-446655440202')), 'sazonal@example.pt', 'seasonal confirmation email keeps its recipient');
+select is((select customer_nif from public.order_revisions where id = (select current_revision_id from public.orders where idempotency_key = '550e8400-e29b-41d4-a716-446655440202')), '501964843', 'seasonal order stores the optional customer NIF');
 select is((select count(*)::integer from public.order_events where event_type = 'accepted' and metadata ->> 'automatic' = 'true' and order_id = (select id from public.orders where idempotency_key = '550e8400-e29b-41d4-a716-446655440202')), 1, 'automatic confirmation is audited');
 select is(
   public.create_seasonal_order(
@@ -71,6 +72,7 @@ select is(
   (select id from public.orders where idempotency_key = '550e8400-e29b-41d4-a716-446655440202'),
   'seasonal creation is idempotent'
 );
+select is((select customer_nif from public.order_revisions where id = (select current_revision_id from public.orders where idempotency_key = '550e8400-e29b-41d4-a716-446655440202')), '501964843', 'idempotent retry does not overwrite the stored NIF');
 
 select throws_ok(
   $$ select public.create_seasonal_order(
@@ -104,7 +106,7 @@ select lives_ok(
     (((now() at time zone 'Europe/Lisbon')::date + 10) + time '10:30') at time zone 'Europe/Lisbon',
     'Versão revista',
     '[{"product_id":"49100000-0000-4000-8000-000000000001","variation":"Sem recheio","quantity":2.5,"note":"Bem passado"}]'::jsonb,
-    'delivery', 'Rua das Flores, 10, Porto'
+    'delivery', 'Rua das Flores, 10, Porto', '123456789'
   ) $$,
   'store can revise a seasonal order with its campaign menu'
 );
@@ -113,6 +115,7 @@ select is((select pickup_store_id from public.orders where idempotency_key = '55
 select is((select pickup_store_id from public.order_revisions where id = (select current_revision_id from public.orders where idempotency_key = '550e8400-e29b-41d4-a716-446655440206')), null::uuid, 'seasonal delivery revision has no pickup store');
 select is((select quantity from public.order_items where revision_id = (select current_revision_id from public.orders where idempotency_key = '550e8400-e29b-41d4-a716-446655440206')), 2.500::numeric, 'seasonal revision replaces the reserved quantity without double counting stock');
 select is((select customer_email from public.order_revisions where id = (select current_revision_id from public.orders where idempotency_key = '550e8400-e29b-41d4-a716-446655440206')), null::text, 'seasonal revision stores an empty email as null');
+select is((select customer_nif from public.order_revisions where id = (select current_revision_id from public.orders where idempotency_key = '550e8400-e29b-41d4-a716-446655440206')), '123456789', 'seasonal revision stores the optional customer NIF');
 select is((select count(*)::integer from public.notification_outbox where kind = 'order_updated_accepted' and order_id = (select id from public.orders where idempotency_key = '550e8400-e29b-41d4-a716-446655440206')), 0, 'seasonal revision without email does not queue a delivery');
 
 select throws_ok(
