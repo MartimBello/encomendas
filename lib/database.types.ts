@@ -131,14 +131,14 @@ isOneToOne: false
                   ]
                 },"order_revisions": {
                   Row: {
-                    "anonymized_at": string | null,"created_at": string,"created_by": string,"customer_email": string | null,"customer_name": string | null,"customer_phone": string | null,"delivery_address": string | null,"fulfillment_type": string,"general_notes": string,"id": string,"order_id": string,"pickup_at": string,"pickup_store_id": string | null,"version": number
+                    "anonymized_at": string | null,"created_at": string,"created_by": string,"customer_email": string | null,"customer_name": string | null,"customer_nif": string | null,"customer_phone": string | null,"delivery_address": string | null,"fulfillment_type": string,"general_notes": string,"id": string,"order_id": string,"pickup_at": string,"pickup_store_id": string | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "anonymized_at"?: string | null,"created_at"?: string,"created_by": string,"customer_email"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"delivery_address"?: string | null,"fulfillment_type"?: string,"general_notes"?: string,"id"?: string,"order_id": string,"pickup_at": string,"pickup_store_id"?: string | null,"version": number
+                    "anonymized_at"?: string | null,"created_at"?: string,"created_by": string,"customer_email"?: string | null,"customer_name"?: string | null,"customer_nif"?: string | null,"customer_phone"?: string | null,"delivery_address"?: string | null,"fulfillment_type"?: string,"general_notes"?: string,"id"?: string,"order_id": string,"pickup_at": string,"pickup_store_id"?: string | null,"version": number
                   }
                   Update: {
-                    "anonymized_at"?: string | null,"created_at"?: string,"created_by"?: string,"customer_email"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"delivery_address"?: string | null,"fulfillment_type"?: string,"general_notes"?: string,"id"?: string,"order_id"?: string,"pickup_at"?: string,"pickup_store_id"?: string | null,"version"?: number
+                    "anonymized_at"?: string | null,"created_at"?: string,"created_by"?: string,"customer_email"?: string | null,"customer_name"?: string | null,"customer_nif"?: string | null,"customer_phone"?: string | null,"delivery_address"?: string | null,"fulfillment_type"?: string,"general_notes"?: string,"id"?: string,"order_id"?: string,"pickup_at"?: string,"pickup_store_id"?: string | null,"version"?: number
                   }
                   Relationships: [
                     {
@@ -594,10 +594,10 @@ isOneToOne: false
         isSetofReturn: true
       } },
 "create_order":
-{ Args: { "p_customer_email": string,"p_customer_name": string,"p_customer_phone": string,"p_delivery_address": string | null,"p_fulfillment_type": string,"p_general_notes": string,"p_idempotency_key": string,"p_items": Json,"p_ordering_store_id"?: string,"p_pickup_at": string,"p_pickup_store_id": string | null }; Returns: string
+{ Args: { "p_customer_email": string,"p_customer_name": string,"p_customer_nif"?: string,"p_customer_phone": string,"p_delivery_address": string | null,"p_fulfillment_type": string,"p_general_notes": string,"p_idempotency_key": string,"p_items": Json,"p_ordering_store_id"?: string,"p_pickup_at": string,"p_pickup_store_id": string | null }; Returns: string
                            },
 "create_seasonal_order":
-{ Args: { "p_campaign_id": string,"p_customer_email": string,"p_customer_name": string,"p_customer_phone": string,"p_delivery_address": string | null,"p_fulfillment_type": string,"p_general_notes": string,"p_idempotency_key": string,"p_items": Json,"p_ordering_store_id"?: string,"p_pickup_at": string,"p_pickup_slot_id": string }; Returns: string
+{ Args: { "p_campaign_id": string,"p_customer_email": string,"p_customer_name": string,"p_customer_nif"?: string,"p_customer_phone": string,"p_delivery_address": string | null,"p_fulfillment_type": string,"p_general_notes": string,"p_idempotency_key": string,"p_items": Json,"p_ordering_store_id"?: string,"p_pickup_at": string,"p_pickup_slot_id": string }; Returns: string
                            },
 "current_profile_location":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -629,10 +629,10 @@ isOneToOne: false
             }[]
                            },
 "submit_order_revision":
-{ Args: { "p_customer_email": string,"p_customer_name": string,"p_customer_phone": string,"p_delivery_address": string | null,"p_fulfillment_type": string,"p_general_notes": string,"p_items": Json,"p_order_id": string,"p_pickup_at": string,"p_pickup_store_id": string | null }; Returns: number
+{ Args: { "p_customer_email": string,"p_customer_name": string,"p_customer_nif"?: string,"p_customer_phone": string,"p_delivery_address": string | null,"p_fulfillment_type": string,"p_general_notes": string,"p_items": Json,"p_order_id": string,"p_pickup_at": string,"p_pickup_store_id": string | null }; Returns: number
                            },
 "submit_seasonal_order_revision":
-{ Args: { "p_customer_email": string,"p_customer_name": string,"p_customer_phone": string,"p_delivery_address": string | null,"p_fulfillment_type": string,"p_general_notes": string,"p_items": Json,"p_order_id": string,"p_pickup_at": string,"p_pickup_slot_id": string }; Returns: number
+{ Args: { "p_customer_email": string,"p_customer_name": string,"p_customer_nif"?: string,"p_customer_phone": string,"p_delivery_address": string | null,"p_fulfillment_type": string,"p_general_notes": string,"p_items": Json,"p_order_id": string,"p_pickup_at": string,"p_pickup_slot_id": string }; Returns: number
                            },
 "valid_variation_prices":
 { Args: { "p_prices": Json,"p_variations": (string)[] }; Returns: boolean

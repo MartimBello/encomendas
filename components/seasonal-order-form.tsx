@@ -13,6 +13,7 @@ import { APP_TIME_ZONE } from "@/lib/dates";
 import { estimateLineTotalCents, formatCurrency, formatQuantity, getProductUnitPriceCents } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -101,7 +102,8 @@ export function SeasonalOrderForm({ campaign, settings, orderId, initial, detail
       const payload = {
         idempotency_key: idempotencyKey.current!, order_id: orderId, campaign_id: campaign.id,
         customer_name: String(formData.get("customer_name") ?? ""), customer_email: String(formData.get("customer_email") ?? ""),
-        customer_phone: String(formData.get("customer_phone") ?? ""), pickup_slot_id: String(formData.get("pickup_slot_id") ?? ""),
+        customer_phone: String(formData.get("customer_phone") ?? ""), customer_nif: String(formData.get("customer_nif") ?? ""),
+        pickup_slot_id: String(formData.get("pickup_slot_id") ?? ""),
         pickup_at: String(formData.get("pickup_at") ?? ""),
         fulfillment_type: fulfillmentType, delivery_address: fulfillmentType === "delivery" ? deliveryAddress : "",
         general_notes: String(formData.get("general_notes") ?? ""), items: selected,
@@ -118,6 +120,7 @@ export function SeasonalOrderForm({ campaign, settings, orderId, initial, detail
       <div><Label htmlFor="season-customer-name">Nome do cliente *</Label><Input id="season-customer-name" name="customer_name" autoComplete="name" defaultValue={initial?.customer_name ?? ""} required /></div>
       <div><Label htmlFor="season-customer-email">Email (opcional)</Label><Input id="season-customer-email" name="customer_email" type="email" inputMode="email" autoComplete="email" defaultValue={initial?.customer_email ?? ""} /></div>
       <div><Label htmlFor="season-customer-phone">Telefone {settings.phone_required ? "*" : ""}</Label><Input id="season-customer-phone" name="customer_phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={initial?.customer_phone ?? ""} required={settings.phone_required} /></div>
+      <Field><FieldLabel htmlFor="season-customer-nif">NIF (opcional)</FieldLabel><Input id="season-customer-nif" name="customer_nif" inputMode="numeric" autoComplete="off" pattern="[0-9]{9}" maxLength={9} placeholder="123456789" defaultValue={initial?.customer_nif ?? ""} /></Field>
       <FulfillmentFields idPrefix="seasonal-order" type={fulfillmentType} address={deliveryAddress} onTypeChange={(type) => { setFulfillmentType(type); setPickupWindowId(""); setPickupAt(""); if (type === "pickup") setDeliveryAddress(""); }} onAddressChange={setDeliveryAddress} className="md:col-span-2" />
       <div><Label>Data de {fulfillmentType === "delivery" ? "entrega" : "levantamento"} *</Label><Popover open={calendarOpen} onOpenChange={setCalendarOpen}><PopoverTrigger asChild><Button type="button" variant="outline" aria-label={`Data de ${fulfillmentType === "delivery" ? "entrega" : "levantamento"}`} className="mt-2 w-full justify-start font-normal"><CalendarDays />{pickupDate ? format(pickupDate, "PPP", { locale: pt }) : "Escolher data"}</Button></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={pickupDate} onSelect={(date) => { setPickupDate(date); setPickupWindowId(""); setPickupAt(""); if (date) setCalendarOpen(false); }} disabled={(date) => !availableDates.has(format(date, "yyyy-MM-dd"))} /></PopoverContent></Popover></div>
       <input type="hidden" name="pickup_slot_id" value={pickupWindowId} /><input type="hidden" name="pickup_at" value={pickupAt} />

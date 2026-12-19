@@ -154,6 +154,7 @@ export interface OrderRevision {
   customer_name: string | null;
   customer_email: string | null;
   customer_phone: string | null;
+  customer_nif: string | null;
   pickup_store_id: string | null;
   pickup_at: string;
   fulfillment_type: FulfillmentType;

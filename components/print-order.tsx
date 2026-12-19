@@ -58,6 +58,9 @@ export function PrintOrder({
             <strong>Email:</strong> {revision.customer_email || "—"}
           </p>
           <p>
+            <strong>NIF:</strong> {revision.customer_nif || "—"}
+          </p>
+          <p>
             <strong>{revision.fulfillment_type === "delivery" ? "Entrega" : "Levantamento"}:</strong> {formatDateTime(revision.pickup_at)}
           </p>
           <p>
