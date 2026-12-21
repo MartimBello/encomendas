@@ -23,7 +23,91 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "locations": {
+            "label_print_job_items": {
+                  Row: {
+                    "content_hash": string,"id": string,"item_key": string,"order_id": string | null,"order_item_id": string | null,"order_number": string,"print_job_id": string,"product_name": string,"quantity_label": string,"revision_id": string | null,"variation_name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content_hash": string,"id"?: string,"item_key": string,"order_id"?: string | null,"order_item_id"?: string | null,"order_number": string,"print_job_id": string,"product_name": string,"quantity_label": string,"revision_id"?: string | null,"variation_name"?: string
+                  }
+                  Update: {
+                    "content_hash"?: string,"id"?: string,"item_key"?: string,"order_id"?: string | null,"order_item_id"?: string | null,"order_number"?: string,"print_job_id"?: string,"product_name"?: string,"quantity_label"?: string,"revision_id"?: string | null,"variation_name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "label_print_job_items_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "label_print_job_items_order_item_id_fkey"
+      columns: ["order_item_id"]
+isOneToOne: false
+      referencedRelation: "order_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "label_print_job_items_print_job_id_fkey"
+      columns: ["print_job_id"]
+isOneToOne: false
+      referencedRelation: "label_print_jobs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "label_print_job_items_revision_id_fkey"
+      columns: ["revision_id"]
+isOneToOne: false
+      referencedRelation: "order_revisions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"label_print_job_orders": {
+                  Row: {
+                    "id": string,"item_count": number,"label_count": number,"order_id": string | null,"order_number": string,"print_job_id": string,"revision_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"item_count": number,"label_count": number,"order_id"?: string | null,"order_number": string,"print_job_id": string,"revision_id"?: string | null
+                  }
+                  Update: {
+                    "id"?: string,"item_count"?: number,"label_count"?: number,"order_id"?: string | null,"order_number"?: string,"print_job_id"?: string,"revision_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "label_print_job_orders_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "label_print_job_orders_print_job_id_fkey"
+      columns: ["print_job_id"]
+isOneToOne: false
+      referencedRelation: "label_print_jobs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "label_print_job_orders_revision_id_fkey"
+      columns: ["revision_id"]
+isOneToOne: false
+      referencedRelation: "order_revisions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"label_print_jobs": {
+                  Row: {
+                    "completed_at": string | null,"error_message": string | null,"id": string,"idempotency_key": string,"item_count": number,"label_count": number,"order_count": number,"printnode_job_id": number | null,"printnode_message": string | null,"requested_at": string,"requested_by": string | null,"requested_by_name": string,"status": Database["public"]['Enums']["label_print_status"],"status_updated_at": string,"submitted_at": string | null,"title": string,"can_read_label_print_job": boolean | null
+                  }
+                  ComputedFields: "can_read_label_print_job"
+                  Insert: {
+                    "completed_at"?: string | null,"error_message"?: string | null,"id"?: string,"idempotency_key": string,"item_count": number,"label_count": number,"order_count": number,"printnode_job_id"?: number | null,"printnode_message"?: string | null,"requested_at"?: string,"requested_by"?: string | null,"requested_by_name"?: string,"status"?: Database["public"]['Enums']["label_print_status"],"status_updated_at"?: string,"submitted_at"?: string | null,"title": string
+                  }
+                  Update: {
+                    "completed_at"?: string | null,"error_message"?: string | null,"id"?: string,"idempotency_key"?: string,"item_count"?: number,"label_count"?: number,"order_count"?: number,"printnode_job_id"?: number | null,"printnode_message"?: string | null,"requested_at"?: string,"requested_by"?: string | null,"requested_by_name"?: string,"status"?: Database["public"]['Enums']["label_print_status"],"status_updated_at"?: string,"submitted_at"?: string | null,"title"?: string
+                  }
+                  Relationships: [
+
+                  ]
+                },"locations": {
                   Row: {
                     "active": boolean,"address": string,"created_at": string,"id": string,"kind": Database["public"]['Enums']["location_type"],"name": string,"updated_at": string
                   }
@@ -565,6 +649,9 @@ isOneToOne: false
 "assert_valid_seasonal_revision_items":
 { Args: { "p_campaign_id": string,"p_items": Json,"p_order_id": string }; Returns: undefined
                            },
+"can_read_label_print_job":
+{ Args: { "target": Omit<Database["public"]['Tables']["label_print_jobs"]['Row'], Database["public"]['Tables']["label_print_jobs"]['ComputedFields']> }; Returns: boolean
+                           },
 "can_read_order":
 { Args: { "target": Omit<Database["public"]['Tables']["orders"]['Row'], Database["public"]['Tables']["orders"]['ComputedFields']> }; Returns: boolean
                            },
@@ -639,7 +726,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "admin"|"store"|"kitchen","delivery_status": "pending"|"processing"|"sent"|"failed"|"dead","location_type": "store"|"kitchen","notification_channel": "email"|"push","notification_kind": "new_order"|"revised_order"|"order_accepted"|"order_updated_accepted"|"order_rejected"|"order_cancelled"|"accepted_order_cancelled","order_event_type": "created"|"revised"|"accepted"|"rejected"|"cancelled"|"cancellation_acknowledged","order_status": "pending"|"accepted"|"rejected"|"cancelled","product_quantity_mode": "standard"|"selection"|"unit_weight"
+            "app_role": "admin"|"store"|"kitchen","delivery_status": "pending"|"processing"|"sent"|"failed"|"dead","label_print_status": "submitting"|"submitted"|"sent_to_client"|"done"|"error"|"expired","location_type": "store"|"kitchen","notification_channel": "email"|"push","notification_kind": "new_order"|"revised_order"|"order_accepted"|"order_updated_accepted"|"order_rejected"|"order_cancelled"|"accepted_order_cancelled","order_event_type": "created"|"revised"|"accepted"|"rejected"|"cancelled"|"cancellation_acknowledged","order_status": "pending"|"accepted"|"rejected"|"cancelled","product_quantity_mode": "standard"|"selection"|"unit_weight"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -759,7 +846,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["admin", "store", "kitchen"],"delivery_status": ["pending", "processing", "sent", "failed", "dead"],"location_type": ["store", "kitchen"],"notification_channel": ["email", "push"],"notification_kind": ["new_order", "revised_order", "order_accepted", "order_updated_accepted", "order_rejected", "order_cancelled", "accepted_order_cancelled"],"order_event_type": ["created", "revised", "accepted", "rejected", "cancelled", "cancellation_acknowledged"],"order_status": ["pending", "accepted", "rejected", "cancelled"],"product_quantity_mode": ["standard", "selection", "unit_weight"]
+            "app_role": ["admin", "store", "kitchen"],"delivery_status": ["pending", "processing", "sent", "failed", "dead"],"label_print_status": ["submitting", "submitted", "sent_to_client", "done", "error", "expired"],"location_type": ["store", "kitchen"],"notification_channel": ["email", "push"],"notification_kind": ["new_order", "revised_order", "order_accepted", "order_updated_accepted", "order_rejected", "order_cancelled", "accepted_order_cancelled"],"order_event_type": ["created", "revised", "accepted", "rejected", "cancelled", "cancellation_acknowledged"],"order_status": ["pending", "accepted", "rejected", "cancelled"],"product_quantity_mode": ["standard", "selection", "unit_weight"]
           }
         }
 } as const

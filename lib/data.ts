@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
-import type { Location, NotificationJob, Order, OrderItem, OrderRevision, OrderStatus, OrderingSettings, PickupWindow, Product, ProductQuantityMode, SeasonalCampaign, WeeklyMenuOrder } from "@/lib/domain";
+import type { LabelPrintJob, Location, NotificationJob, Order, OrderItem, OrderRevision, OrderStatus, OrderingSettings, PickupWindow, Product, ProductQuantityMode, SeasonalCampaign, WeeklyMenuOrder } from "@/lib/domain";
 import { estimateLineTotalCents, getProductUnitPriceCents } from "@/lib/utils";
 
 type SupabaseClient = NonNullable<Awaited<ReturnType<typeof createClient>>>;
@@ -251,6 +251,18 @@ export async function getNotificationJobs() {
   const { data, error } = await supabase.from("notification_outbox").select("*").order("created_at", { ascending: false }).limit(100);
   if (error) throw error;
   return (data ?? []) as NotificationJob[];
+}
+
+export async function getLabelPrintJobs(limit = 100) {
+  const supabase = await createClient();
+  if (!supabase) return [] as LabelPrintJob[];
+  const { data, error } = await supabase
+    .from("label_print_jobs")
+    .select("*, orders:label_print_job_orders(*), items:label_print_job_items(*)")
+    .order("requested_at", { ascending: false })
+    .limit(Math.min(Math.max(limit, 1), 250));
+  if (error) throw error;
+  return (data ?? []) as unknown as LabelPrintJob[];
 }
 
 export async function getAdminOverview() {

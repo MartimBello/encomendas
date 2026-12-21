@@ -1,9 +1,14 @@
 begin;
-select plan(28);
+select plan(36);
 
 select has_table('public', 'orders', 'orders table exists');
 select has_table('public', 'order_revisions', 'order revisions table exists');
 select has_table('public', 'notification_outbox', 'notification outbox exists');
+select has_table('public', 'label_print_jobs', 'label print job history exists');
+select has_table('public', 'label_print_job_orders', 'label print jobs snapshot their orders');
+select has_table('public', 'label_print_job_items', 'label print jobs snapshot their items');
+select has_column('public', 'label_print_jobs', 'status', 'label print jobs track the PrintNode state');
+select has_column('public', 'label_print_job_items', 'content_hash', 'printed items snapshot their label content');
 select has_column('public', 'products', 'quantity_mode', 'catalog products define their quantity mode');
 select has_column('public', 'seasonal_products', 'quantity_mode', 'seasonal products define their quantity mode');
 select has_column('public', 'products', 'unit_price_cents', 'catalog products can define an estimated unit price');
@@ -29,6 +34,9 @@ select has_function('public', 'search_orders', array['text'], 'order search RPC 
 select col_is_pk('public', 'orders', 'id', 'orders has a primary key');
 select col_is_unique('public', 'orders', 'idempotency_key', 'idempotency keys are unique');
 select policies_are('public', 'orders', array['orders_read'], 'orders only expose the read policy');
+select policies_are('public', 'label_print_jobs', array['label_print_jobs_insert','label_print_jobs_read','label_print_jobs_update'], 'label print jobs have controlled read and write policies');
+select policies_are('public', 'label_print_job_orders', array['label_print_job_orders_insert','label_print_job_orders_read'], 'label print order snapshots have controlled policies');
+select policies_are('public', 'label_print_job_items', array['label_print_job_items_insert','label_print_job_items_read'], 'label print item snapshots have controlled policies');
 
 select * from finish();
 rollback;

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { PrintNodeError, submitZplPrintJob } from "@/lib/printnode";
+import { getPrintNodeJobStates, PrintNodeError, submitZplPrintJob } from "@/lib/printnode";
 
 describe("PrintNode ZPL jobs", () => {
   it("sends raw base64 ZPL to the configured printer with basic auth and idempotency", async () => {
@@ -69,5 +69,33 @@ describe("PrintNode ZPL jobs", () => {
       { PRINTNODE_API_KEY: "bad", PRINTNODE_PRINTER_ID: "42" },
       request as unknown as typeof fetch,
     )).rejects.toThrow("chave do PrintNode");
+  });
+});
+
+describe("PrintNode job states", () => {
+  it("returns the latest state for each requested print job", async () => {
+    const request = vi.fn(async () => new Response(JSON.stringify([
+      { printJobId: 321, state: "new", message: "", createTimestamp: "2026-12-21T10:00:00Z", age: 0 },
+      { printJobId: 321, state: "done", message: "Printed", createTimestamp: "2026-12-21T10:00:02Z", age: 2000 },
+      { printJobId: 321, state: "client_cleanup", message: "", createTimestamp: "2026-12-21T10:00:04Z", age: 4000 },
+      { printJobId: 322, state: "error", message: "Printer offline", createTimestamp: "2026-12-21T10:00:03Z", age: 3000 },
+    ]), { status: 200 }));
+
+    const states = await getPrintNodeJobStates(
+      [321, 322, 321],
+      { PRINTNODE_API_KEY: "secret-key" },
+      request as unknown as typeof fetch,
+    );
+
+    expect(request).toHaveBeenCalledWith("https://api.printnode.com/printjobs/321,322/states", expect.objectContaining({ cache: "no-store" }));
+    expect(states.get(321)?.state).toBe("done");
+    expect(states.get(322)?.message).toBe("Printer offline");
+  });
+
+  it("does not contact PrintNode for an empty list", async () => {
+    const request = vi.fn();
+    const states = await getPrintNodeJobStates([], { PRINTNODE_API_KEY: "secret-key" }, request as unknown as typeof fetch);
+    expect(states.size).toBe(0);
+    expect(request).not.toHaveBeenCalled();
   });
 });

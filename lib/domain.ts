@@ -20,6 +20,7 @@ export type NotificationKind =
 export type DeliveryStatus = "pending" | "processing" | "sent" | "failed" | "dead";
 export type ProductQuantityMode = "standard" | "selection" | "unit_weight";
 export type FulfillmentType = "pickup" | "delivery";
+export type LabelPrintStatus = "submitting" | "submitted" | "sent_to_client" | "done" | "error" | "expired";
 
 export interface Profile {
   id: string;
@@ -215,6 +216,51 @@ export interface NotificationJob {
   next_attempt_at: string;
   last_error: string | null;
   created_at: string;
+}
+
+export interface LabelPrintJobOrder {
+  id: string;
+  print_job_id: string;
+  order_id: string | null;
+  revision_id: string | null;
+  order_number: string;
+  item_count: number;
+  label_count: number;
+}
+
+export interface LabelPrintJobItem {
+  id: string;
+  print_job_id: string;
+  order_id: string | null;
+  revision_id: string | null;
+  order_item_id: string | null;
+  order_number: string;
+  item_key: string;
+  content_hash: string;
+  product_name: string;
+  variation_name: string;
+  quantity_label: string;
+}
+
+export interface LabelPrintJob {
+  id: string;
+  printnode_job_id: number | null;
+  idempotency_key: string;
+  title: string;
+  status: LabelPrintStatus;
+  order_count: number;
+  item_count: number;
+  label_count: number;
+  requested_by: string | null;
+  requested_by_name: string;
+  requested_at: string;
+  submitted_at: string | null;
+  status_updated_at: string;
+  completed_at: string | null;
+  printnode_message: string | null;
+  error_message: string | null;
+  orders?: LabelPrintJobOrder[];
+  items?: LabelPrintJobItem[];
 }
 
 export interface WeeklyMenuOrderItem {

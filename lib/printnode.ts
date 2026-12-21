@@ -5,6 +5,14 @@ type PrintNodeEnvironment = {
   PRINTNODE_PRINTER_ID?: string;
 };
 
+export type PrintNodeJobState = {
+  printJobId: number;
+  state: string;
+  message: string;
+  createTimestamp: string;
+  age: number;
+};
+
 export class PrintNodeError extends Error {
   constructor(message: string) {
     super(message);
@@ -78,4 +86,56 @@ export async function submitZplPrintJob(
     throw new PrintNodeError("O PrintNode devolveu uma resposta inválida.");
   }
   return printJobId;
+}
+
+export async function getPrintNodeJobStates(
+  printJobIds: number[],
+  environment: Pick<PrintNodeEnvironment, "PRINTNODE_API_KEY"> = {
+    PRINTNODE_API_KEY: process.env.PRINTNODE_API_KEY,
+  },
+  request: typeof fetch = fetch,
+) {
+  const apiKey = environment.PRINTNODE_API_KEY?.trim();
+  if (!apiKey) throw new PrintNodeError("Configure PRINTNODE_API_KEY no servidor.");
+  const ids = [...new Set(printJobIds)];
+  if (!ids.length) return new Map<number, PrintNodeJobState>();
+  if (ids.length > 100 || ids.some((id) => !Number.isSafeInteger(id) || id <= 0)) {
+    throw new PrintNodeError("Não foi possível consultar os identificadores dos trabalhos no PrintNode.");
+  }
+
+  let response: Response;
+  try {
+    response = await request(`https://api.printnode.com/printjobs/${ids.join(",")}/states`, {
+      headers: { Authorization: `Basic ${Buffer.from(`${apiKey}:`).toString("base64")}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    throw new PrintNodeError("Não foi possível consultar o estado dos trabalhos no PrintNode.");
+  }
+
+  if (!response.ok) {
+    if (response.status === 401) throw new PrintNodeError("A chave do PrintNode foi recusada.");
+    throw new PrintNodeError(`Não foi possível atualizar a fila do PrintNode (erro ${response.status}).`);
+  }
+
+  const payload: unknown = await response.json();
+  if (!Array.isArray(payload)) throw new PrintNodeError("O PrintNode devolveu estados de impressão inválidos.");
+  const latest = new Map<number, PrintNodeJobState>();
+  for (const value of payload) {
+    if (!value || typeof value !== "object") continue;
+    const state = value as Partial<PrintNodeJobState>;
+    if (!Number.isSafeInteger(state.printJobId) || typeof state.state !== "string") continue;
+    if (!["new", "sent_to_client", "done", "error", "expired"].includes(state.state)) continue;
+    const normalized: PrintNodeJobState = {
+      printJobId: state.printJobId!,
+      state: state.state,
+      message: typeof state.message === "string" ? state.message : "",
+      createTimestamp: typeof state.createTimestamp === "string" ? state.createTimestamp : "",
+      age: typeof state.age === "number" ? state.age : 0,
+    };
+    const current = latest.get(normalized.printJobId);
+    if (!current || normalized.age >= current.age) latest.set(normalized.printJobId, normalized);
+  }
+  return latest;
 }
