@@ -51,8 +51,15 @@ export type SeasonalProductTotalRow = {
 export type SeasonalProductTotalSection = {
   key: string;
   title: string | null;
+  serviceDate: string | null;
   rows: SeasonalProductTotalRow[];
   continued?: boolean;
+};
+
+export type SeasonalDailyReport = {
+  date: string;
+  label: string;
+  report: SeasonalReportView;
 };
 
 export type SeasonalReportView = {
@@ -261,6 +268,7 @@ function buildProductSections(orders: Order[], definition: SeasonalReportDefinit
           group.date ? formatDate(`${group.date}T12:00:00Z`) : null,
           group.locationLabel,
         ].filter(Boolean).join(" · ") || null,
+        serviceDate: group.date,
         rows,
       };
     });
@@ -305,6 +313,36 @@ export function buildSeasonalReport(
     orderSheets,
     productSections,
   };
+}
+
+export function splitSeasonalReportByDay(report: SeasonalReportView): SeasonalDailyReport[] {
+  if (report.mode !== "product_totals") return [];
+
+  const sectionsByDate = new Map<string, SeasonalProductTotalSection[]>();
+  for (const section of report.productSections) {
+    if (!section.serviceDate) continue;
+    const sections = sectionsByDate.get(section.serviceDate) ?? [];
+    sections.push(section);
+    sectionsByDate.set(section.serviceDate, sections);
+  }
+
+  return [...sectionsByDate.entries()].map(([date, productSections]) => {
+    const label = formatDate(`${date}T12:00:00Z`);
+    const rowCount = productSections.reduce((total, section) => total + section.rows.length, 0);
+    const articleLabel = rowCount === 1 ? "artigo" : "artigos";
+    const aggregationLabel = report.productAggregation === "sum" ? " com quantidades somadas" : " por encomenda";
+    return {
+      date,
+      label,
+      report: {
+        ...report,
+        title: `${report.title} · ${label}`,
+        summary: `${rowCount} ${articleLabel}${aggregationLabel} neste dia`,
+        rowCount,
+        productSections,
+      },
+    };
+  });
 }
 
 export function paginateSeasonalReport(report: SeasonalReportView, requestedPage: number): SeasonalReportPreview {

@@ -153,7 +153,7 @@ export function SeasonalReportBuilder({ campaignId, initialPreset, products }: {
       }
       const blob = await response.blob();
       const disposition = response.headers.get("Content-Disposition") ?? "";
-      const filename = disposition.match(/filename="([^"]+)"/)?.[1] ?? "relatorio-sazonal.pdf";
+      const filename = disposition.match(/filename="([^"]+)"/)?.[1] ?? (definition.separateByDay ? "relatorios-sazonais-por-dia.zip" : "relatorio-sazonal.pdf");
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
@@ -162,7 +162,7 @@ export function SeasonalReportBuilder({ campaignId, initialPreset, products }: {
       anchor.click();
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
-      toast.success("PDF gerado com sucesso.");
+      toast.success(definition.separateByDay ? "PDFs gerados com sucesso." : "PDF gerado com sucesso.");
     } catch (caught) {
       toast.error(caught instanceof Error ? caught.message : "Não foi possível gerar o PDF.");
     } finally {
@@ -182,14 +182,14 @@ export function SeasonalReportBuilder({ campaignId, initialPreset, products }: {
 
         {definition.mode === "order_sheets" ? <Alert><FileText /><AlertTitle>Uma folha por encomenda</AlertTitle><AlertDescription>Cada folha inclui artigos e quantidades, data e hora, nome e telefone do cliente e, nas entregas, a morada.</AlertDescription></Alert> : <FieldGroup>
           <FieldSet><FieldLegend>Apresentação das quantidades</FieldLegend><ToggleGroup type="single" value={definition.productAggregation} onValueChange={(value) => value && changeDefinition((current) => ({ ...current, productAggregation: value as "sum" | "order_list" }))} variant="outline" className="grid w-full grid-cols-2"><ToggleGroupItem value="sum">Somar</ToggleGroupItem><ToggleGroupItem value="order_list">Listar</ToggleGroupItem></ToggleGroup></FieldSet>
-          <Field orientation="horizontal"><Checkbox id="separate-by-day" checked={definition.separateByDay} onCheckedChange={(checked) => changeDefinition((current) => ({ ...current, separateByDay: checked === true }))} /><FieldLabel htmlFor="separate-by-day" className="font-normal">Separar os totais por dia</FieldLabel></Field>
+          <Field orientation="horizontal"><Checkbox id="separate-by-day" checked={definition.separateByDay} onCheckedChange={(checked) => changeDefinition((current) => ({ ...current, separateByDay: checked === true }))} /><div><FieldLabel htmlFor="separate-by-day" className="font-normal">Separar os totais por dia</FieldLabel>{definition.separateByDay && <p className="text-xs text-muted-foreground">O download inclui um ficheiro PDF por dia num ficheiro ZIP.</p>}</div></Field>
           <Field orientation="horizontal"><Checkbox id="separate-by-service-location" checked={definition.separateByServiceLocation} onCheckedChange={(checked) => changeDefinition((current) => ({ ...current, separateByServiceLocation: checked === true }))} /><FieldLabel htmlFor="separate-by-service-location" className="font-normal">Separar por loja de levantamento ou entrega</FieldLabel></Field>
           <FieldSet><FieldLegend>Artigos a incluir</FieldLegend><p className="text-sm text-muted-foreground">Sem seleção, são incluídos todos os artigos.</p><FieldGroup className="gap-2">{products.map((product) => <Field key={product.id} orientation="horizontal"><Checkbox id={`${productFieldId}-${product.id}`} checked={definition.productIds.includes(product.id)} onCheckedChange={(checked) => toggleProduct(product.id, checked === true)} /><FieldLabel htmlFor={`${productFieldId}-${product.id}`} className="font-normal">{product.name}</FieldLabel></Field>)}</FieldGroup></FieldSet>
         </FieldGroup>}
 
         {shownError && <Alert><AlertTitle>Não foi possível preparar o PDF</AlertTitle><AlertDescription>{shownError}</AlertDescription></Alert>}
       </CardContent>
-      <CardFooter className="border-t pt-5"><Button className="w-full" disabled={!validation.success || !preview?.rowCount || downloading || isLoading} onClick={downloadPdf}>{downloading ? <LoaderCircle className="animate-spin" data-icon="inline-start" /> : <Download data-icon="inline-start" />}Descarregar PDF</Button></CardFooter>
+      <CardFooter className="border-t pt-5"><Button className="w-full" disabled={!validation.success || !preview?.rowCount || downloading || isLoading} onClick={downloadPdf}>{downloading ? <LoaderCircle className="animate-spin" data-icon="inline-start" /> : <Download data-icon="inline-start" />}{definition.separateByDay ? "Descarregar PDFs" : "Descarregar PDF"}</Button></CardFooter>
     </Card>
     <div className="min-w-0" aria-live="polite"><ReportPreview report={preview} loading={isLoading} onPage={setPage} /></div>
   </div>;
