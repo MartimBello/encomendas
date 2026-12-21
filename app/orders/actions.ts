@@ -5,10 +5,14 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireProfile } from "@/lib/auth";
 import { getOrder, getOrdersForLabels } from "@/lib/data";
+import type { Order, Profile } from "@/lib/domain";
+import { printNodeStateToStatus } from "@/lib/label-print-queue";
+import { labelItemContentHash, labelItemKey } from "@/lib/label-print-tracking";
 import { nudgeNotificationWorker } from "@/lib/notification-worker";
-import { generateOrderLabelsZpl, generateOrdersLabelsZpl, LabelGenerationError } from "@/lib/order-labels";
-import { PrintNodeError, submitZplPrintJob } from "@/lib/printnode";
+import { generateOrdersLabelsZpl, LabelGenerationError } from "@/lib/order-labels";
+import { getPrintNodeJobStates, PrintNodeError, submitZplPrintJob } from "@/lib/printnode";
 import { createClient } from "@/lib/supabase/server";
+import { formatItemQuantity } from "@/lib/utils";
 import { databaseError, orderPayloadSchema, seasonalOrderPayloadSchema, type ActionResult, type OrderPayload, type SeasonalOrderPayload } from "@/lib/validation";
 
 export async function createOrderAction(payload: OrderPayload): Promise<ActionResult<{ orderId: string }>> {
@@ -164,8 +168,132 @@ export async function acknowledgeCancellationAction(orderId: string): Promise<Ac
   return { ok: true, message: "Cancelamento reconhecido." };
 }
 
+type LabelPrintResult = { printJobId: number; labelCount: number; orderCount: number; queueJobId: string };
+
+async function submitOrdersLabels(orders: Order[], profile: Profile): Promise<ActionResult<LabelPrintResult>> {
+  const rawDpi = process.env.LABEL_PRINTER_DPI?.trim() || "203";
+  const { zpl, labelCount, orderCount } = generateOrdersLabelsZpl(orders, Number(rawDpi));
+  const itemCount = orders.reduce((total, order) => total + (order.revision?.items?.length ?? 0), 0);
+  const title = orderCount === 1 ? `Etiquetas ${orders[0].order_number}` : `Etiquetas de ${orderCount} encomendas`;
+  const queueJobId = randomUUID();
+  const idempotencyKey = randomUUID();
+  const supabase = await createClient();
+  if (!supabase) return { ok: false, message: "Serviço de dados indisponível." };
+
+  const { error: jobError } = await supabase.from("label_print_jobs").insert({
+    id: queueJobId,
+    idempotency_key: idempotencyKey,
+    title,
+    status: "submitting",
+    order_count: orderCount,
+    item_count: itemCount,
+    label_count: labelCount,
+    requested_by: profile.id,
+    requested_by_name: profile.full_name,
+  });
+  if (jobError) return { ok: false, message: databaseError(jobError, "Não foi possível registar o trabalho na fila de impressão.") };
+
+  const { error: linksError } = await supabase.from("label_print_job_orders").insert(orders.map((order) => ({
+    print_job_id: queueJobId,
+    order_id: order.id,
+    revision_id: order.accepted_revision_id,
+    order_number: order.order_number,
+    item_count: order.revision?.items?.length ?? 0,
+    label_count: Math.ceil((order.revision?.items?.length ?? 0) / 3),
+  })));
+  if (linksError) {
+    const message = databaseError(linksError, "Não foi possível associar as encomendas ao trabalho de impressão.");
+    await supabase.from("label_print_jobs").update({ status: "error", error_message: message, completed_at: new Date().toISOString(), status_updated_at: new Date().toISOString() }).eq("id", queueJobId);
+    return { ok: false, message };
+  }
+
+  const { error: itemsError } = await supabase.from("label_print_job_items").insert(orders.flatMap((order) =>
+    (order.revision?.items ?? []).map((item) => ({
+      print_job_id: queueJobId,
+      order_id: order.id,
+      revision_id: order.accepted_revision_id,
+      order_item_id: item.id,
+      order_number: order.order_number,
+      item_key: labelItemKey(item),
+      content_hash: labelItemContentHash(order.order_number, item),
+      product_name: item.product_name ?? "",
+      variation_name: item.variation_name ?? "",
+      quantity_label: formatItemQuantity(item),
+    })),
+  ));
+  if (itemsError) {
+    const message = databaseError(itemsError, "Não foi possível registar os artigos do trabalho de impressão.");
+    const now = new Date().toISOString();
+    await supabase.from("label_print_jobs").update({ status: "error", error_message: message, completed_at: now, status_updated_at: now }).eq("id", queueJobId);
+    return { ok: false, message };
+  }
+
+  try {
+    const printJobId = await submitZplPrintJob({ zpl, title, idempotencyKey });
+    const now = new Date().toISOString();
+    const { error: updateError } = await supabase.from("label_print_jobs").update({
+      printnode_job_id: printJobId,
+      status: "submitted",
+      submitted_at: now,
+      status_updated_at: now,
+      error_message: null,
+    }).eq("id", queueJobId);
+    revalidatePath("/admin/sazonais/[campaignId]/relatorios", "page");
+    if (updateError) {
+      return {
+        ok: true,
+        data: { printJobId, labelCount, orderCount, queueJobId },
+        message: `O PrintNode recebeu o trabalho ${printJobId}, mas o histórico não pôde ser atualizado. Confirme-o no PrintNode.`,
+      };
+    }
+    return {
+      ok: true,
+      data: { printJobId, labelCount, orderCount, queueJobId },
+      message: `${labelCount} etiqueta${labelCount === 1 ? "" : "s"} de ${orderCount} encomenda${orderCount === 1 ? "" : "s"} enviada${labelCount === 1 ? "" : "s"} para a impressora.`,
+    };
+  } catch (error) {
+    const message = error instanceof PrintNodeError ? error.message : "Não foi possível enviar as etiquetas para o PrintNode.";
+    const now = new Date().toISOString();
+    await supabase.from("label_print_jobs").update({ status: "error", error_message: message, completed_at: now, status_updated_at: now }).eq("id", queueJobId);
+    revalidatePath("/admin/sazonais/[campaignId]/relatorios", "page");
+    return { ok: false, message };
+  }
+}
+
+export async function printSeasonalLabelItemsAction(campaignId: string, selectedItems: { orderId: string; itemId: string }[]): Promise<ActionResult<LabelPrintResult>> {
+  const profile = await requireProfile(["admin"]);
+  const parsedCampaignId = z.uuid().safeParse(campaignId);
+  const parsedItems = z.array(z.object({ orderId: z.uuid(), itemId: z.uuid() })).min(1).max(300).safeParse(selectedItems);
+  if (!parsedCampaignId.success || !parsedItems.success) return { ok: false, message: "Selecione entre 1 e 300 artigos válidos." };
+  const uniqueSelections = [...new Map(parsedItems.data.map((selection) => [`${selection.orderId}:${selection.itemId}`, selection])).values()];
+  const orderIds = [...new Set(uniqueSelections.map((selection) => selection.orderId))];
+  if (orderIds.length > 100) return { ok: false, message: "Pode imprimir artigos de até 100 encomendas de cada vez." };
+
+  try {
+    const orders = await getOrdersForLabels(orderIds);
+    if (orders.length !== orderIds.length || orders.some((order) => order.campaign_id !== parsedCampaignId.data || !order.revision || order.status !== "accepted" || order.revision.id !== order.accepted_revision_id)) {
+      return { ok: false, message: "Uma ou mais encomendas já não pertencem a esta campanha ou não têm uma versão aceite." };
+    }
+    let matchedItemCount = 0;
+    const selectedOrders = orders.flatMap((order) => {
+      if (!order.revision) return [];
+      const selectedIds = new Set(uniqueSelections.filter((selection) => selection.orderId === order.id).map((selection) => selection.itemId));
+      const items = (order.revision.items ?? []).filter((item) => item.id && selectedIds.has(item.id));
+      matchedItemCount += items.length;
+      return [{ ...order, revision: { ...order.revision, items } }];
+    });
+    if (matchedItemCount !== uniqueSelections.length) return { ok: false, message: "Um ou mais artigos foram atualizados. Recarregue o relatório e volte a selecionar." };
+    const result = await submitOrdersLabels(selectedOrders, profile);
+    revalidatePath(`/admin/sazonais/${parsedCampaignId.data}/relatorios`);
+    return result;
+  } catch (error) {
+    if (error instanceof LabelGenerationError || error instanceof PrintNodeError) return { ok: false, message: error.message };
+    return { ok: false, message: "Não foi possível preparar as etiquetas selecionadas." };
+  }
+}
+
 export async function printOrderLabelsAction(orderId: string): Promise<ActionResult<{ printJobId: number; labelCount: number }>> {
-  await requireProfile(["admin", "store", "kitchen"]);
+  const profile = await requireProfile(["admin", "store", "kitchen"]);
   const parsed = z.uuid().safeParse(orderId);
   if (!parsed.success) return { ok: false, message: "Encomenda inválida." };
 
@@ -176,19 +304,9 @@ export async function printOrderLabelsAction(orderId: string): Promise<ActionRes
   }
 
   try {
-    const rawDpi = process.env.LABEL_PRINTER_DPI?.trim() || "203";
-    const dpi = Number(rawDpi);
-    const { zpl, labelCount } = generateOrderLabelsZpl(result.order, dpi);
-    const printJobId = await submitZplPrintJob({
-      zpl,
-      title: `Etiquetas ${result.order.order_number}`,
-      idempotencyKey: randomUUID(),
-    });
-    return {
-      ok: true,
-      data: { printJobId, labelCount },
-      message: `${labelCount} etiqueta${labelCount === 1 ? "" : "s"} enviada${labelCount === 1 ? "" : "s"} para a impressora.`,
-    };
+    const printResult = await submitOrdersLabels([result.order], profile);
+    if (!printResult.ok) return printResult;
+    return { ok: true, data: { printJobId: printResult.data!.printJobId, labelCount: printResult.data!.labelCount }, message: printResult.message };
   } catch (error) {
     if (error instanceof LabelGenerationError || error instanceof PrintNodeError) {
       return { ok: false, message: error.message };
@@ -198,7 +316,7 @@ export async function printOrderLabelsAction(orderId: string): Promise<ActionRes
 }
 
 export async function printOrdersLabelsAction(orderIds: string[]): Promise<ActionResult<{ printJobId: number; labelCount: number; orderCount: number }>> {
-  await requireProfile(["admin", "store", "kitchen"]);
+  const profile = await requireProfile(["admin", "store", "kitchen"]);
   const uniqueOrderIds = [...new Set(orderIds)];
   const parsed = z.array(z.uuid()).min(1).max(100).safeParse(uniqueOrderIds);
   if (!parsed.success) return { ok: false, message: "Selecione entre 1 e 100 encomendas válidas." };
@@ -212,23 +330,90 @@ export async function printOrdersLabelsAction(orderIds: string[]): Promise<Actio
       return { ok: false, message: "Só é possível imprimir etiquetas das versões aceites das encomendas." };
     }
 
-    const rawDpi = process.env.LABEL_PRINTER_DPI?.trim() || "203";
-    const { zpl, labelCount, orderCount } = generateOrdersLabelsZpl(orders, Number(rawDpi));
-    const printJobId = await submitZplPrintJob({
-      zpl,
-      title: `Etiquetas de ${orderCount} encomendas`,
-      idempotencyKey: randomUUID(),
-    });
-    return {
-      ok: true,
-      data: { printJobId, labelCount, orderCount },
-      message: `${labelCount} etiqueta${labelCount === 1 ? "" : "s"} de ${orderCount} encomenda${orderCount === 1 ? "" : "s"} enviada${labelCount === 1 ? "" : "s"} para a impressora.`,
-    };
+    const printResult = await submitOrdersLabels(orders, profile);
+    if (!printResult.ok) return printResult;
+    return { ok: true, data: { printJobId: printResult.data!.printJobId, labelCount: printResult.data!.labelCount, orderCount: printResult.data!.orderCount }, message: printResult.message };
   } catch (error) {
     if (error instanceof LabelGenerationError || error instanceof PrintNodeError) {
       return { ok: false, message: error.message };
     }
     return { ok: false, message: "Não foi possível preparar as etiquetas selecionadas." };
+  }
+}
+
+export async function refreshLabelPrintQueueAction(campaignId?: string): Promise<ActionResult<{ updatedCount: number }>> {
+  const profile = await requireProfile(["admin", "store", "kitchen"]);
+  const supabase = await createClient();
+  if (!supabase) return { ok: false, message: "Serviço de dados indisponível." };
+
+  let query = supabase
+    .from("label_print_jobs")
+    .select("id,printnode_job_id,status,requested_by,requested_at")
+    .in("status", ["submitting", "submitted", "sent_to_client"])
+    .order("requested_at", { ascending: false })
+    .limit(100);
+  if (profile.role === "store") query = query.eq("requested_by", profile.id);
+  const { data: jobs, error } = await query;
+  if (error) return { ok: false, message: databaseError(error, "Não foi possível consultar a fila de impressão.") };
+
+  try {
+    const states = await getPrintNodeJobStates((jobs ?? []).flatMap((job) => job.printnode_job_id ? [job.printnode_job_id] : []));
+    let updatedCount = 0;
+    for (const job of jobs ?? []) {
+      const state = job.printnode_job_id ? states.get(job.printnode_job_id) : undefined;
+      const mappedStatus = state ? printNodeStateToStatus(state.state) : null;
+      const staleSubmission = !job.printnode_job_id && Date.now() - new Date(job.requested_at).getTime() > 2 * 60_000;
+      if (!mappedStatus && !staleSubmission) continue;
+      const status = staleSubmission ? "error" : mappedStatus!;
+      const final = status === "done" || status === "error" || status === "expired";
+      const now = new Date().toISOString();
+      const message = staleSubmission
+        ? "O envio foi interrompido antes de guardar o identificador do PrintNode. Confirme o painel do PrintNode antes de voltar a imprimir."
+        : state?.message || null;
+      const { error: updateError } = await supabase.from("label_print_jobs").update({
+        status,
+        status_updated_at: state?.createTimestamp || now,
+        completed_at: final ? state?.createTimestamp || now : null,
+        printnode_message: state?.message || null,
+        error_message: status === "error" || status === "expired" ? message : null,
+      }).eq("id", job.id);
+      if (!updateError) updatedCount += 1;
+    }
+    if (campaignId && z.uuid().safeParse(campaignId).success) revalidatePath(`/admin/sazonais/${campaignId}/relatorios`);
+    return { ok: true, data: { updatedCount }, message: updatedCount ? `${updatedCount} trabalho${updatedCount === 1 ? "" : "s"} atualizado${updatedCount === 1 ? "" : "s"}.` : "A fila já está atualizada." };
+  } catch (refreshError) {
+    return { ok: false, message: refreshError instanceof PrintNodeError ? refreshError.message : "Não foi possível atualizar a fila de impressão." };
+  }
+}
+
+export async function reprintLabelJobAction(queueJobId: string): Promise<ActionResult<LabelPrintResult>> {
+  const profile = await requireProfile(["admin", "store", "kitchen"]);
+  const parsed = z.uuid().safeParse(queueJobId);
+  if (!parsed.success) return { ok: false, message: "Trabalho de impressão inválido." };
+  const supabase = await createClient();
+  if (!supabase) return { ok: false, message: "Serviço de dados indisponível." };
+  const { data: links, error } = await supabase.from("label_print_job_items").select("order_id,item_key").eq("print_job_id", parsed.data);
+  if (error) return { ok: false, message: databaseError(error, "Não foi possível consultar as encomendas deste trabalho.") };
+  const orderIds = [...new Set((links ?? []).flatMap((link) => link.order_id ? [link.order_id] : []))];
+  if (!orderIds.length) return { ok: false, message: "Este trabalho já não tem encomendas disponíveis para reimpressão." };
+  try {
+    const orders = await getOrdersForLabels(orderIds);
+    if (orders.length !== orderIds.length || orders.some((order) => !order.revision || order.status !== "accepted" || order.revision.id !== order.accepted_revision_id)) {
+      return { ok: false, message: "Uma ou mais encomendas já não têm uma versão aceite para reimprimir." };
+    }
+    let matchedItemCount = 0;
+    const selectedOrders = orders.flatMap((order) => {
+      if (!order.revision) return [];
+      const itemKeys = new Set((links ?? []).filter((link) => link.order_id === order.id).map((link) => link.item_key));
+      const items = (order.revision.items ?? []).filter((item) => itemKeys.has(labelItemKey(item)));
+      matchedItemCount += items.length;
+      return items.length ? [{ ...order, revision: { ...order.revision, items } }] : [];
+    });
+    if (matchedItemCount !== (links ?? []).length) return { ok: false, message: "Um ou mais artigos deste trabalho já não existem na versão aceite." };
+    return await submitOrdersLabels(selectedOrders, profile);
+  } catch (reprintError) {
+    if (reprintError instanceof LabelGenerationError || reprintError instanceof PrintNodeError) return { ok: false, message: reprintError.message };
+    return { ok: false, message: "Não foi possível preparar a reimpressão." };
   }
 }
 
