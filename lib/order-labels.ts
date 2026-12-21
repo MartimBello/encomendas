@@ -74,20 +74,25 @@ function dots(mm: number, dpi: number) {
   return Math.round(mm * (dpi === 300 ? 12 : 8));
 }
 
+export function labelOrderReference(orderNumber: string) {
+  return orderNumber.match(/(\d+)$/)?.[1] ?? orderNumber;
+}
+
 function labelSection(orderNumber: string, item: OrderItem, index: number, dpi: number) {
   const sectionTop = (LABEL_LENGTH_MM / ITEMS_PER_LABEL) * index;
   const barcode = itemBarcode(item);
   const product = zplText(formatProductName(item.product_name, item.variation_name), 54);
-  const quantity = zplText(`Quantidade: ${formatItemQuantity(item)}`, 60);
+  const quantity = zplText(`Qtd: ${formatItemQuantity(item)}`, 60);
   const contentWidth = dots(54, dpi);
-  const moduleWidth = dpi >= 300 ? 3 : 2;
+  const moduleWidth = dpi >= 300 ? 2 : 1;
+  const barcodeLeft = dpi >= 300 ? 22 : 24;
 
   return [
-    `^FO${dots(3, dpi)},${dots(sectionTop + 2, dpi)}^A0N,${dots(3.2, dpi)},${dots(3, dpi)}^FD${zplText(orderNumber, 32)}^FS`,
-    `^FO${dots(3, dpi)},${dots(sectionTop + 7, dpi)}^A0N,${dots(3.4, dpi)},${dots(3.1, dpi)}^FB${contentWidth},2,${dots(0.7, dpi)},L,0^FD${product}^FS`,
-    `^FO${dots(3, dpi)},${dots(sectionTop + 16, dpi)}^A0N,${dots(3, dpi)},${dots(2.8, dpi)}^FD${quantity}^FS`,
-    `^BY${moduleWidth},2,${dots(13, dpi)}`,
-    `^FO${dots(18, dpi)},${dots(sectionTop + 21, dpi)}^BEN,${dots(13, dpi)},Y,N^FD${barcode.data}^FS`,
+    `^FO${dots(3, dpi)},${dots(sectionTop + 1.5, dpi)}^A0N,${dots(8, dpi)},${dots(7.2, dpi)}^FD${zplText(labelOrderReference(orderNumber), 12)}^FS`,
+    `^FO${dots(3, dpi)},${dots(sectionTop + 11, dpi)}^A0N,${dots(5, dpi)},${dots(3.6, dpi)}^FB${contentWidth},2,${dots(0.5, dpi)},L,0^FD${product}^FS`,
+    `^FO${dots(3, dpi)},${dots(sectionTop + 23, dpi)}^A0N,${dots(5, dpi)},${dots(4, dpi)}^FD${quantity}^FS`,
+    `^BY${moduleWidth},2,${dots(8.5, dpi)}`,
+    `^FO${dots(barcodeLeft, dpi)},${dots(sectionTop + 32, dpi)}^BEN,${dots(8.5, dpi)},Y,N^FD${barcode.data}^FS`,
     ...(index < ITEMS_PER_LABEL - 1
       ? [`^FO${dots(2, dpi)},${dots(sectionTop + LABEL_LENGTH_MM / ITEMS_PER_LABEL, dpi)}^GB${dots(56, dpi)},1,1^FS`]
       : []),

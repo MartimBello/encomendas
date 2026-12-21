@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Order, OrderItem, OrderRevision } from "@/lib/domain";
-import { ean13CheckDigit, generateOrderLabelsZpl, generateOrdersLabelsZpl, getItemBarcodeValue, itemBarcode, LabelGenerationError } from "@/lib/order-labels";
+import { ean13CheckDigit, generateOrderLabelsZpl, generateOrdersLabelsZpl, getItemBarcodeValue, itemBarcode, labelOrderReference, LabelGenerationError } from "@/lib/order-labels";
 
 function item(overrides: Partial<OrderItem> = {}): OrderItem {
   return {
@@ -46,6 +46,12 @@ describe("order label barcodes", () => {
 });
 
 describe("ZPL order labels", () => {
+  it("shows only the trailing order sequence", () => {
+    expect(labelOrderReference("ENC-20261219-00170")).toBe("00170");
+    expect(labelOrderReference("SAZ-20261219-00421")).toBe("00421");
+    expect(labelOrderReference("MANUAL")).toBe("MANUAL");
+  });
+
   it("uses 60 × 140 mm media and places at most three items on each label", () => {
     const items = Array.from({ length: 4 }, (_, index) => item({ product_name: `Artigo ${index + 1}`, barcode_product_code: String(index + 1).padStart(3, "0") }));
     const result = generateOrderLabelsZpl(order(items));
@@ -54,6 +60,12 @@ describe("ZPL order labels", () => {
     expect(result.zpl).toContain("^PW480");
     expect(result.zpl).toContain("^LL1120");
     expect(result.zpl.match(/\^BEN/g)).toHaveLength(4);
+    expect(result.zpl).toContain("^A0N,64,58^FD00001^FS");
+    expect(result.zpl).toContain("^A0N,40,29");
+    expect(result.zpl).toContain("^FDQtd: 1,25 kg^FS");
+    expect(result.zpl).toContain("^BY1,2,68");
+    expect(result.zpl).toContain("^FO192,256^BEN,68,Y,N");
+    expect(result.zpl).not.toContain("ENC-20261219");
   });
 
   it("supports 300 dpi and strips ZPL control characters from menu text", () => {
@@ -71,8 +83,8 @@ describe("ZPL order labels", () => {
 
     expect(result).toMatchObject({ labelCount: 3, orderCount: 2 });
     expect(result.zpl.match(/\^XA/g)).toHaveLength(3);
-    expect(result.zpl).toContain("ENC-20261219-00001");
-    expect(result.zpl).toContain("ENC-20261219-00002");
+    expect(result.zpl).toContain("^FD00001^FS");
+    expect(result.zpl).toContain("^FD00002^FS");
   });
 
   it("identifies the order that prevents a batch from printing", () => {
