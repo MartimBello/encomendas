@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { requireProfile } from "@/lib/auth";
 import { getSeasonalCampaign, getSeasonalExportOrders } from "@/lib/data";
-import { renderSeasonalReportPdf } from "@/lib/seasonal-report-pdf";
-import { buildSeasonalReport, seasonalReportDefinitionSchema } from "@/lib/seasonal-reports";
+import { renderSeasonalDailyReportsZip, renderSeasonalReportPdf } from "@/lib/seasonal-report-pdf";
+import { buildSeasonalReport, seasonalReportDefinitionSchema, splitSeasonalReportByDay } from "@/lib/seasonal-reports";
 
 export const runtime = "nodejs";
 
@@ -28,11 +28,24 @@ export async function POST(request: Request, context: RouteContext<"/admin/sazon
   if (!campaign) return error("Campanha não encontrada.", 404);
   try {
     const report = buildSeasonalReport(campaign, orders, parsed.data);
-    const pdf = await renderSeasonalReportPdf(report);
     const date = new Date().toISOString().slice(0, 10);
     const suffix = parsed.data.mode === "order_sheets"
       ? "folhas-encomendas"
       : parsed.data.productAggregation === "sum" ? "totais-artigos" : "artigos-por-encomenda";
+
+    if (parsed.data.mode === "product_totals" && parsed.data.separateByDay) {
+      const dailyReports = splitSeasonalReportByDay(report);
+      const archive = await renderSeasonalDailyReportsZip(dailyReports, `${campaign.slug}-${suffix}`);
+      return new Response(new Uint8Array(archive), {
+        headers: {
+          "Content-Type": "application/zip",
+          "Content-Disposition": `attachment; filename="${campaign.slug}-${suffix}-por-dia-${date}.zip"`,
+          "Cache-Control": "private, no-store",
+        },
+      });
+    }
+
+    const pdf = await renderSeasonalReportPdf(report);
     return new Response(new Uint8Array(pdf), {
       headers: {
         "Content-Type": "application/pdf",

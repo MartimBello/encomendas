@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import JSZip from "jszip";
 import PDFDocument from "pdfkit";
-import { reportGeneratedLabel, type SeasonalOrderSheet, type SeasonalProductTotalRow, type SeasonalProductTotalSection, type SeasonalReportView } from "@/lib/seasonal-reports";
+import { reportGeneratedLabel, type SeasonalDailyReport, type SeasonalOrderSheet, type SeasonalProductTotalRow, type SeasonalProductTotalSection, type SeasonalReportView } from "@/lib/seasonal-reports";
 
 const regularFont = readFileSync(join(process.cwd(), "assets/fonts/NotoSans-Regular.ttf"));
 const boldFont = readFileSync(join(process.cwd(), "assets/fonts/NotoSans-Bold.ttf"));
@@ -277,4 +278,14 @@ export async function renderSeasonalReportPdf(report: SeasonalReportView) {
   addFooters(doc, report);
   doc.end();
   return result;
+}
+
+export async function renderSeasonalDailyReportsZip(reports: SeasonalDailyReport[], filenamePrefix: string) {
+  const zip = new JSZip();
+  const pdfs = await Promise.all(reports.map(async ({ date, report }) => ({
+    filename: `${filenamePrefix}-${date}.pdf`,
+    pdf: await renderSeasonalReportPdf(report),
+  })));
+  for (const { filename, pdf } of pdfs) zip.file(filename, pdf);
+  return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
 }

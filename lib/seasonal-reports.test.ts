@@ -1,14 +1,16 @@
 // @vitest-environment node
 
 import { writeFile } from "node:fs/promises";
+import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import type { FulfillmentType, Order, OrderStatus, SeasonalCampaign } from "@/lib/domain";
-import { renderSeasonalReportPdf } from "@/lib/seasonal-report-pdf";
+import { renderSeasonalDailyReportsZip, renderSeasonalReportPdf } from "@/lib/seasonal-report-pdf";
 import {
   buildSeasonalReport,
   defaultSeasonalReportDefinition,
   paginateSeasonalReport,
   seasonalReportDefinitionSchema,
+  splitSeasonalReportByDay,
 } from "@/lib/seasonal-reports";
 
 const ids = {
@@ -158,6 +160,37 @@ describe("seasonal export building", () => {
     expect(report.productSections.flatMap((section) => section.rows).some((row) => row.product.includes("Bacalhau"))).toBe(false);
   });
 
+  it("splits a report separated by day into independent day-specific reports", () => {
+    const firstDay = order();
+    const firstDaySecondStore = order({
+      id: "70000000-0000-4000-8000-000000000012",
+      number: "SAZ-012",
+      pickupStoreId: ids.pickupSecond,
+      pickupStoreName: "Gaia",
+    });
+    const secondDay = order({
+      id: "70000000-0000-4000-8000-000000000013",
+      number: "SAZ-013",
+      date: "2026-12-25T12:00:00Z",
+    });
+    const definition = {
+      ...defaultSeasonalReportDefinition("product-totals-day"),
+      separateByServiceLocation: true,
+    };
+    const report = buildSeasonalReport(campaign, [secondDay, firstDaySecondStore, firstDay], definition);
+    const dailyReports = splitSeasonalReportByDay(report);
+
+    expect(dailyReports.map(({ date, label }) => ({ date, label }))).toEqual([
+      { date: "2026-12-24", label: "24/12/2026" },
+      { date: "2026-12-25", label: "25/12/2026" },
+    ]);
+    expect(dailyReports[0].report.productSections).toHaveLength(2);
+    expect(dailyReports[0].report.rowCount).toBe(2);
+    expect(dailyReports[0].report.title).toContain("24/12/2026");
+    expect(dailyReports[1].report.productSections).toHaveLength(1);
+    expect(dailyReports[1].report.productSections[0].serviceDate).toBe("2026-12-25");
+  });
+
   it("lists each order's quantity and associated unit weights with the customer name when sums are disabled", () => {
     const second = order({
       id: "70000000-0000-4000-8000-000000000008",
@@ -259,5 +292,25 @@ describe("seasonal export PDF", () => {
     if (process.env.ORDER_SHEETS_PDF_OUTPUT) await writeFile(process.env.ORDER_SHEETS_PDF_OUTPUT, sheetsPdf);
     if (process.env.PRODUCT_TOTALS_PDF_OUTPUT) await writeFile(process.env.PRODUCT_TOTALS_PDF_OUTPUT, totalsPdf);
     if (process.env.PRODUCT_LIST_PDF_OUTPUT) await writeFile(process.env.PRODUCT_LIST_PDF_OUTPUT, listPdf);
+  });
+
+  it("creates a ZIP containing one valid PDF file per service day", async () => {
+    const orders = [
+      order(),
+      order({ id: "70000000-0000-4000-8000-000000000014", number: "SAZ-014", date: "2026-12-25T12:30:00Z" }),
+    ];
+    const report = buildSeasonalReport(campaign, orders, defaultSeasonalReportDefinition("product-totals-day"), "2026-12-21T12:00:00Z");
+    const archive = await renderSeasonalDailyReportsZip(splitSeasonalReportByDay(report), "natal-totais-artigos");
+    const zip = await JSZip.loadAsync(archive);
+    const filenames = Object.keys(zip.files);
+
+    expect(filenames).toEqual([
+      "natal-totais-artigos-2026-12-24.pdf",
+      "natal-totais-artigos-2026-12-25.pdf",
+    ]);
+    for (const filename of filenames) {
+      const pdf = await zip.file(filename)!.async("nodebuffer");
+      expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
+    }
   });
 });
