@@ -36,6 +36,28 @@ describe("PrintNode ZPL jobs", () => {
     )).rejects.toBeInstanceOf(PrintNodeError);
   });
 
+  it("accepts a printer ID copied with wrapping quotes", async () => {
+    const request = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      void input;
+      void init;
+      return new Response("322", { status: 201 });
+    });
+    await submitZplPrintJob(
+      { zpl: "^XA^XZ", title: "Test", idempotencyKey: "job-quoted" },
+      { PRINTNODE_API_KEY: "secret-key", PRINTNODE_PRINTER_ID: '"42"' },
+      request as unknown as typeof fetch,
+    );
+
+    expect(JSON.parse(String(request.mock.calls[0][1]?.body))).toMatchObject({ printerId: 42 });
+  });
+
+  it("explains that the printer ID must not include a label or URL", async () => {
+    await expect(submitZplPrintJob(
+      { zpl: "^XA^XZ", title: "Test", idempotencyKey: "job-invalid-id" },
+      { PRINTNODE_API_KEY: "secret-key", PRINTNODE_PRINTER_ID: "printerId=42" },
+    )).rejects.toThrow("apenas o identificador numérico");
+  });
+
   it("turns authentication failures into an operator-friendly error", async () => {
     const request = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       void input;
