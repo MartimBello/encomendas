@@ -53,6 +53,7 @@ Estas credenciais existem apenas no seed local e nunca devem ser utilizadas em p
 - Outbox transacional processada pela Edge Function `process-notifications`, com Resend, Web Push, idempotência e retry exponencial.
 - Webhook WhatsApp autenticado, com arquivo idempotente de mensagens recebidas e histórico/estado de entrega de mensagens enviadas.
 - Impressão protegida em A4 ou 80 mm e anonimização diária após o prazo configurado (24 meses por defeito).
+- Etiquetas ZPL de 60 × 140 mm, com três artigos por etiqueta e envio direto para uma impressora Brother através do PrintNode.
 - Ementa semanal carregada do sistema central, com quantidades por loja em caixas P/M, Pirex ou unidades e estado diário completo apenas quando todos os pratos têm uma decisão.
 
 ## Comandos úteis
@@ -86,6 +87,20 @@ Nos workspaces locais do Conductor, `test:e2e` cria e remove automaticamente uma
 8. Instale a PWA nos tablets. Em iPad, a instalação no ecrã principal é obrigatória para Web Push. Abra a Cozinha e toque em “Ativar agora”.
 
 Para testar push localmente use `npm run dev:https`; os browsers exigem HTTPS fora das exceções de localhost. Emails de encomenda ficam em modo `log` localmente; emails do Auth aparecem na caixa local.
+
+### Etiquetas Brother via PrintNode
+
+Configure estas variáveis apenas no servidor Next.js:
+
+```dotenv
+PRINTNODE_API_KEY=<chave da conta PrintNode>
+PRINTNODE_PRINTER_ID=<identificador numérico da impressora Brother>
+LABEL_PRINTER_DPI=203
+```
+
+Use `LABEL_PRINTER_DPI=300` se esse for o modelo instalado. A impressora deve estar configurada para emulação ZPL II e para etiquetas com deteção de intervalo de 60 × 140 mm. Em **Administração > Catálogo** (ou no menu de uma campanha sazonal), atribua a cada artigo um código exclusivo de três algarismos.
+
+Nas encomendas aceites, **Imprimir etiquetas** envia ZPL em modo RAW ao PrintNode. Também pode selecionar até 100 encomendas aceites na listagem e enviá-las num único trabalho. Cada etiqueta contém até três artigos. O EAN-13 é composto por `29 + 00XXX + XXXXX + dígito de controlo`: `XXX` é o código do artigo e `XXXXX` representa o peso total em gramas ou a quantidade com três casas decimais. Artigos vendidos em kg/g usam o peso em gramas, artigos com pesos individuais usam a soma desses pesos e artigos vendidos por unidade usam `01000` para uma unidade, `02000` para duas, e assim sucessivamente.
 
 ### Webhook WhatsApp
 

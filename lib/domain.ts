@@ -41,6 +41,7 @@ export interface Location {
 export interface Product {
   id: string;
   category_id: string;
+  barcode_product_code: string | null;
   name: string;
   description: string;
   unit_label: string;
@@ -99,6 +100,7 @@ export interface SeasonalProduct {
   id: string;
   campaign_id: string;
   category_id: string | null;
+  barcode_product_code: string | null;
   name: string;
   description: string;
   unit_label: string;
@@ -132,6 +134,8 @@ export interface OrderItem {
   id?: string;
   product_id: string | null;
   seasonal_product_id?: string | null;
+  /** Current three-digit menu code used to build variable-weight EAN-13 labels. */
+  barcode_product_code?: string | null;
   product_name?: string;
   variation_name?: string;
   unit_label?: string;

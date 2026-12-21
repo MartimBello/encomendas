@@ -213,6 +213,7 @@ export function ProductForm({ categories }: { categories: { id: string; name: st
     <FieldGroup className="grid sm:grid-cols-2 lg:grid-cols-3">
       <Field><FieldLabel htmlFor="product-category">Categoria</FieldLabel><NativeSelect id="product-category" name="category_id" defaultValue={categories[0]?.id} required><NativeSelectOption value="" disabled>Escolher categoria</NativeSelectOption>{categories.map((category) => <NativeSelectOption key={category.id} value={category.id}>{category.name}</NativeSelectOption>)}</NativeSelect></Field>
       <Field><FieldLabel htmlFor="product-name">Nome</FieldLabel><Input id="product-name" name="name" placeholder="Nome do artigo" required /></Field>
+      <Field><FieldLabel htmlFor="product-barcode-code">Código de etiqueta</FieldLabel><Input id="product-barcode-code" name="barcode_product_code" inputMode="numeric" pattern="[0-9]{3}" maxLength={3} placeholder="000–999" /><p className="text-xs text-muted-foreground">3 algarismos para o código EAN-13.</p></Field>
       <Field><FieldLabel htmlFor="product-description">Descrição</FieldLabel><Input id="product-description" name="description" placeholder="Descrição" /></Field>
       <Field><FieldLabel htmlFor="product-unit">Unidade (quantidade normal)</FieldLabel><Input id="product-unit" name="unit_label" defaultValue="un." placeholder="kg, tab., dose…" required /></Field>
       <Field><FieldLabel htmlFor="product-unit-price">Preço base por unidade / peso (€)</FieldLabel><Input id="product-unit-price" name="unit_price" type="number" inputMode="decimal" min="0" max="1000000" step="0.01" placeholder="Sem preço base" /></Field>
@@ -241,6 +242,7 @@ export function ProductEditForm({ product, categories }: { product: Product; cat
     showUndoToast(result.message, () => updateProductAction(initial, formData({
       product_id: product.id,
       category_id: product.category_id,
+      barcode_product_code: product.barcode_product_code ?? "",
       name: product.name,
       description: product.description,
       unit_label: product.unit_label,
@@ -263,6 +265,7 @@ export function ProductEditForm({ product, categories }: { product: Product; cat
         <FieldGroup className="grid sm:grid-cols-2 lg:grid-cols-3">
           <Field><FieldLabel htmlFor={`${fieldId}-category`}>Categoria</FieldLabel><NativeSelect id={`${fieldId}-category`} name="category_id" defaultValue={product.category_id} required>{categories.map((category) => <NativeSelectOption key={category.id} value={category.id}>{category.name}</NativeSelectOption>)}</NativeSelect></Field>
           <Field><FieldLabel htmlFor={`${fieldId}-name`}>Nome</FieldLabel><Input id={`${fieldId}-name`} name="name" defaultValue={product.name} required /></Field>
+          <Field><FieldLabel htmlFor={`${fieldId}-barcode-code`}>Código de etiqueta</FieldLabel><Input id={`${fieldId}-barcode-code`} name="barcode_product_code" inputMode="numeric" pattern="[0-9]{3}" maxLength={3} defaultValue={product.barcode_product_code ?? ""} placeholder="000–999" /><p className="text-xs text-muted-foreground">3 algarismos para o código EAN-13.</p></Field>
           <Field><FieldLabel htmlFor={`${fieldId}-description`}>Descrição</FieldLabel><Input id={`${fieldId}-description`} name="description" defaultValue={product.description} /></Field>
           <Field><FieldLabel htmlFor={`${fieldId}-unit`}>Unidade (quantidade normal)</FieldLabel><Input id={`${fieldId}-unit`} name="unit_label" defaultValue={product.unit_label} required /></Field>
           <Field><FieldLabel htmlFor={`${fieldId}-unit-price`}>Preço base por unidade / peso (€)</FieldLabel><Input id={`${fieldId}-unit-price`} name="unit_price" type="number" inputMode="decimal" min="0" max="1000000" step="0.01" defaultValue={product.unit_price_cents === null ? "" : product.unit_price_cents / 100} placeholder="Sem preço base" /></Field>

@@ -147,6 +147,10 @@ export function SeasonalProductForm({ campaignId, categories }: { campaignId: st
       <Input id="season-product-name" name="name" placeholder="Nome do artigo" required />
     </div>
     <div className="flex flex-col gap-2">
+      <Label htmlFor="season-product-barcode-code">Código de etiqueta</Label>
+      <Input id="season-product-barcode-code" name="barcode_product_code" inputMode="numeric" pattern="[0-9]{3}" maxLength={3} placeholder="000–999" />
+    </div>
+    <div className="flex flex-col gap-2">
       <Label htmlFor="season-product-description">Descrição</Label>
       <Input id="season-product-description" name="description" placeholder="Descrição" />
     </div>
@@ -192,6 +196,7 @@ export function SeasonalProductEditForm({ product, categories }: { product: Seas
     showUndoToast(result.message, () => updateSeasonalProductAction(initial, formData({
       product_id: product.id,
       category_id: product.category_id ?? "",
+      barcode_product_code: product.barcode_product_code ?? "",
       name: product.name,
       description: product.description,
       unit_label: product.unit_label,
@@ -214,6 +219,7 @@ export function SeasonalProductEditForm({ product, categories }: { product: Seas
         <input type="hidden" name="product_id" value={product.id} />
         <div className="flex flex-col gap-2"><Label htmlFor={`${fieldId}-category`}>Categoria</Label><NativeSelect id={`${fieldId}-category`} name="category_id" defaultValue={product.category_id ?? ""} required><NativeSelectOption value="" disabled>Escolher categoria</NativeSelectOption>{categories.map((category) => <NativeSelectOption key={category.id} value={category.id}>{category.name}</NativeSelectOption>)}</NativeSelect></div>
         <div className="flex flex-col gap-2"><Label htmlFor={`${fieldId}-name`}>Nome</Label><Input id={`${fieldId}-name`} name="name" defaultValue={product.name} required /></div>
+        <div className="flex flex-col gap-2"><Label htmlFor={`${fieldId}-barcode-code`}>Código de etiqueta</Label><Input id={`${fieldId}-barcode-code`} name="barcode_product_code" inputMode="numeric" pattern="[0-9]{3}" maxLength={3} defaultValue={product.barcode_product_code ?? ""} placeholder="000–999" /></div>
         <div className="flex flex-col gap-2"><Label htmlFor={`${fieldId}-description`}>Descrição</Label><Input id={`${fieldId}-description`} name="description" defaultValue={product.description} /></div>
         <div className="flex flex-col gap-2"><Label htmlFor={`${fieldId}-unit`}>Unidade (quantidade normal)</Label><Input id={`${fieldId}-unit`} name="unit_label" defaultValue={product.unit_label} required /></div>
         <Field><FieldLabel htmlFor={`${fieldId}-unit-price`}>Preço base por unidade / peso (€)</FieldLabel><Input id={`${fieldId}-unit-price`} name="unit_price" type="number" inputMode="decimal" min="0" max="1000000" step="0.01" defaultValue={product.unit_price_cents === null ? "" : product.unit_price_cents / 100} placeholder="Sem preço base" /></Field>

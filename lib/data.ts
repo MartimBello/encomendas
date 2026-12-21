@@ -7,6 +7,7 @@ import { estimateLineTotalCents, getProductUnitPriceCents } from "@/lib/utils";
 type SupabaseClient = NonNullable<Awaited<ReturnType<typeof createClient>>>;
 type CatalogPrice = {
   id: string;
+  barcode_product_code: string | null;
   quantity_mode: ProductQuantityMode;
   unit_price_cents: number | null;
   variation_prices: Record<string, number>;
@@ -19,10 +20,10 @@ async function calculateOrderItemPrices(supabase: SupabaseClient, items: OrderIt
   const seasonalProductIds = [...new Set(items.flatMap((item) => item.seasonal_product_id ? [item.seasonal_product_id] : []))];
   const [productsResult, seasonalProductsResult] = await Promise.all([
     productIds.length
-      ? supabase.from("products").select("id,quantity_mode,unit_price_cents,variation_prices").in("id", productIds)
+      ? supabase.from("products").select("id,barcode_product_code,quantity_mode,unit_price_cents,variation_prices").in("id", productIds)
       : Promise.resolve({ data: [], error: null }),
     seasonalProductIds.length
-      ? supabase.from("seasonal_products").select("id,quantity_mode,unit_price_cents,variation_prices").in("id", seasonalProductIds)
+      ? supabase.from("seasonal_products").select("id,barcode_product_code,quantity_mode,unit_price_cents,variation_prices").in("id", seasonalProductIds)
       : Promise.resolve({ data: [], error: null }),
   ]);
   if (productsResult.error) throw productsResult.error;
@@ -38,6 +39,7 @@ async function calculateOrderItemPrices(supabase: SupabaseClient, items: OrderIt
       ? productPrices.get(item.product_id)
       : seasonalProductPrices.get(item.seasonal_product_id ?? "");
     if (!product) continue;
+    item.barcode_product_code ??= product.barcode_product_code;
     item.unit_price_cents = getProductUnitPriceCents(product, item.variation_name);
     item.estimated_total_cents = estimateLineTotalCents(product, Number(item.quantity), item.unit_weights ?? [], item.variation_name);
   }
@@ -112,6 +114,32 @@ export async function getOrders(options?: { status?: string; search?: string; li
     for (const order of orders) if (order.revision) order.revision.items = (items ?? []).filter((item) => item.revision_id === order.revision?.id);
   }
   return orders;
+}
+
+export async function getOrdersForLabels(orderIds: string[]) {
+  if (!orderIds.length) return [] as Order[];
+  const supabase = await createClient();
+  if (!supabase) return [] as Order[];
+  const { data, error } = await supabase.from("orders").select(orderListSelect).in("id", orderIds);
+  if (error) throw error;
+
+  const orders = (data ?? []) as unknown as Order[];
+  const revisionIds = orders.map((order) => order.revision?.id).filter((id): id is string => Boolean(id));
+  if (revisionIds.length) {
+    const { data: items, error: itemsError } = await supabase.from("order_items").select("*").in("revision_id", revisionIds).order("position");
+    if (itemsError) throw itemsError;
+    const databaseItems = items ?? [];
+    await calculateOrderItemPrices(supabase, databaseItems as OrderItem[]);
+    for (const order of orders) {
+      if (order.revision) order.revision.items = databaseItems.filter((item) => item.revision_id === order.revision?.id) as OrderItem[];
+    }
+  }
+
+  const byId = new Map(orders.map((order) => [order.id, order]));
+  return orderIds.flatMap((id) => {
+    const order = byId.get(id);
+    return order ? [order] : [];
+  });
 }
 
 export async function getSeasonalExportOrders(campaignId: string) {

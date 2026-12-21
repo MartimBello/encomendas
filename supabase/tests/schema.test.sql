@@ -1,5 +1,5 @@
 begin;
-select plan(25);
+select plan(28);
 
 select has_table('public', 'orders', 'orders table exists');
 select has_table('public', 'order_revisions', 'order revisions table exists');
@@ -10,6 +10,9 @@ select has_column('public', 'products', 'unit_price_cents', 'catalog products ca
 select has_column('public', 'seasonal_products', 'unit_price_cents', 'seasonal products can define an estimated unit price');
 select has_column('public', 'products', 'variation_prices', 'catalog product variations can define their own prices');
 select has_column('public', 'seasonal_products', 'variation_prices', 'seasonal product variations can define their own prices');
+select has_column('public', 'products', 'barcode_product_code', 'catalog products can define their three-digit label code');
+select has_column('public', 'seasonal_products', 'barcode_product_code', 'seasonal products can define their three-digit label code');
+select has_column('public', 'order_items', 'barcode_product_code', 'order lines snapshot their three-digit label code');
 select has_column('public', 'order_items', 'unit_weights', 'order lines snapshot individual unit weights');
 select has_column('public', 'order_items', 'unit_weight_label', 'order lines snapshot the weight unit');
 select hasnt_column('public', 'order_items', 'unit_price_cents', 'order lines do not snapshot product prices');

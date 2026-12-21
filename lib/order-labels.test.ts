@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+import type { Order, OrderItem, OrderRevision } from "@/lib/domain";
+import { ean13CheckDigit, generateOrderLabelsZpl, generateOrdersLabelsZpl, getItemBarcodeValue, itemBarcode, LabelGenerationError } from "@/lib/order-labels";
+
+function item(overrides: Partial<OrderItem> = {}): OrderItem {
+  return {
+    id: crypto.randomUUID(),
+    product_id: crypto.randomUUID(),
+    product_name: "Vitela assada",
+    unit_label: "kg",
+    quantity: 1.25,
+    barcode_product_code: "123",
+    ...overrides,
+  };
+}
+
+function order(items: OrderItem[]) {
+  return {
+    order_number: "ENC-20261219-00001",
+    revision: { items } as OrderRevision,
+  } as Pick<Order, "order_number" | "revision">;
+}
+
+describe("order label barcodes", () => {
+  it("builds 29 + 00XXX + five-digit gram weight + a valid EAN-13 check digit", () => {
+    expect(itemBarcode(item())).toEqual({ data: "290012301250", full: "2900123012509", encodedValue: 1250 });
+    expect(ean13CheckDigit("290012301250")).toBe("9");
+  });
+
+  it("adds individual weights and converts kilograms to grams", () => {
+    const weighted = item({ unit_label: "un.", quantity: 3, unit_weights: [4, 3, 5], unit_weight_label: "kg" });
+    expect(getItemBarcodeValue(weighted)).toBe(12_000);
+  });
+
+  it("encodes unit quantities with three decimal places", () => {
+    const oneUnit = itemBarcode(item({ unit_label: "un.", quantity: 1 }));
+    const twoUnits = itemBarcode(item({ unit_label: "un.", quantity: 2 }));
+    expect(oneUnit).toEqual({ data: "290012301000", full: `290012301000${ean13CheckDigit("290012301000")}`, encodedValue: 1_000 });
+    expect(twoUnits).toEqual({ data: "290012302000", full: `290012302000${ean13CheckDigit("290012302000")}`, encodedValue: 2_000 });
+  });
+
+  it("rejects missing product codes and weights above the five-digit limit", () => {
+    expect(() => itemBarcode(item({ barcode_product_code: null }))).toThrow(LabelGenerationError);
+    expect(() => itemBarcode(item({ quantity: 100, unit_label: "kg" }))).toThrow("limite de 5 algarismos");
+  });
+});
+
+describe("ZPL order labels", () => {
+  it("uses 60 × 140 mm media and places at most three items on each label", () => {
+    const items = Array.from({ length: 4 }, (_, index) => item({ product_name: `Artigo ${index + 1}`, barcode_product_code: String(index + 1).padStart(3, "0") }));
+    const result = generateOrderLabelsZpl(order(items));
+    expect(result.labelCount).toBe(2);
+    expect(result.zpl.match(/\^XA/g)).toHaveLength(2);
+    expect(result.zpl).toContain("^PW480");
+    expect(result.zpl).toContain("^LL1120");
+    expect(result.zpl.match(/\^BEN/g)).toHaveLength(4);
+  });
+
+  it("supports 300 dpi and strips ZPL control characters from menu text", () => {
+    const result = generateOrderLabelsZpl(order([item({ product_name: "Pão ^ especial ~ casa" })]), 300);
+    expect(result.zpl).toContain("^PW720");
+    expect(result.zpl).toContain("^LL1680");
+    expect(result.zpl).not.toContain("Pao ^ especial");
+    expect(result.zpl).toContain("Pao especial casa");
+  });
+
+  it("combines several orders into one print stream without mixing their labels", () => {
+    const first = order(Array.from({ length: 4 }, (_, index) => item({ barcode_product_code: String(index + 1).padStart(3, "0") })));
+    const second = { ...order([item({ barcode_product_code: "005" })]), order_number: "ENC-20261219-00002" };
+    const result = generateOrdersLabelsZpl([first, second]);
+
+    expect(result).toMatchObject({ labelCount: 3, orderCount: 2 });
+    expect(result.zpl.match(/\^XA/g)).toHaveLength(3);
+    expect(result.zpl).toContain("ENC-20261219-00001");
+    expect(result.zpl).toContain("ENC-20261219-00002");
+  });
+
+  it("identifies the order that prevents a batch from printing", () => {
+    const invalid = { ...order([item({ barcode_product_code: null })]), order_number: "ENC-BAD" };
+    expect(() => generateOrdersLabelsZpl([invalid])).toThrow("Encomenda ENC-BAD");
+  });
+});

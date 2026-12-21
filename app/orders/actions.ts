@@ -1,8 +1,13 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { requireProfile } from "@/lib/auth";
+import { getOrder, getOrdersForLabels } from "@/lib/data";
 import { nudgeNotificationWorker } from "@/lib/notification-worker";
+import { generateOrderLabelsZpl, generateOrdersLabelsZpl, LabelGenerationError } from "@/lib/order-labels";
+import { PrintNodeError, submitZplPrintJob } from "@/lib/printnode";
 import { createClient } from "@/lib/supabase/server";
 import { databaseError, orderPayloadSchema, seasonalOrderPayloadSchema, type ActionResult, type OrderPayload, type SeasonalOrderPayload } from "@/lib/validation";
 
@@ -157,6 +162,74 @@ export async function acknowledgeCancellationAction(orderId: string): Promise<Ac
   revalidatePath("/cozinha");
   revalidatePath("/cozinha/sazonais");
   return { ok: true, message: "Cancelamento reconhecido." };
+}
+
+export async function printOrderLabelsAction(orderId: string): Promise<ActionResult<{ printJobId: number; labelCount: number }>> {
+  await requireProfile(["admin", "store", "kitchen"]);
+  const parsed = z.uuid().safeParse(orderId);
+  if (!parsed.success) return { ok: false, message: "Encomenda inválida." };
+
+  const result = await getOrder(parsed.data);
+  if (!result?.order.revision) return { ok: false, message: "A encomenda não foi encontrada." };
+  if (result.order.status !== "accepted" || result.order.revision.id !== result.order.accepted_revision_id) {
+    return { ok: false, message: "Só é possível imprimir etiquetas da versão aceite da encomenda." };
+  }
+
+  try {
+    const rawDpi = process.env.LABEL_PRINTER_DPI?.trim() || "203";
+    const dpi = Number(rawDpi);
+    const { zpl, labelCount } = generateOrderLabelsZpl(result.order, dpi);
+    const printJobId = await submitZplPrintJob({
+      zpl,
+      title: `Etiquetas ${result.order.order_number}`,
+      idempotencyKey: randomUUID(),
+    });
+    return {
+      ok: true,
+      data: { printJobId, labelCount },
+      message: `${labelCount} etiqueta${labelCount === 1 ? "" : "s"} enviada${labelCount === 1 ? "" : "s"} para a impressora.`,
+    };
+  } catch (error) {
+    if (error instanceof LabelGenerationError || error instanceof PrintNodeError) {
+      return { ok: false, message: error.message };
+    }
+    return { ok: false, message: "Não foi possível preparar as etiquetas." };
+  }
+}
+
+export async function printOrdersLabelsAction(orderIds: string[]): Promise<ActionResult<{ printJobId: number; labelCount: number; orderCount: number }>> {
+  await requireProfile(["admin", "store", "kitchen"]);
+  const uniqueOrderIds = [...new Set(orderIds)];
+  const parsed = z.array(z.uuid()).min(1).max(100).safeParse(uniqueOrderIds);
+  if (!parsed.success) return { ok: false, message: "Selecione entre 1 e 100 encomendas válidas." };
+
+  try {
+    const orders = await getOrdersForLabels(parsed.data);
+    if (orders.length !== parsed.data.length) {
+      return { ok: false, message: "Uma ou mais encomendas não foram encontradas ou não estão acessíveis." };
+    }
+    if (orders.some((order) => !order.revision || order.status !== "accepted" || order.revision.id !== order.accepted_revision_id)) {
+      return { ok: false, message: "Só é possível imprimir etiquetas das versões aceites das encomendas." };
+    }
+
+    const rawDpi = process.env.LABEL_PRINTER_DPI?.trim() || "203";
+    const { zpl, labelCount, orderCount } = generateOrdersLabelsZpl(orders, Number(rawDpi));
+    const printJobId = await submitZplPrintJob({
+      zpl,
+      title: `Etiquetas de ${orderCount} encomendas`,
+      idempotencyKey: randomUUID(),
+    });
+    return {
+      ok: true,
+      data: { printJobId, labelCount, orderCount },
+      message: `${labelCount} etiqueta${labelCount === 1 ? "" : "s"} de ${orderCount} encomenda${orderCount === 1 ? "" : "s"} enviada${labelCount === 1 ? "" : "s"} para a impressora.`,
+    };
+  } catch (error) {
+    if (error instanceof LabelGenerationError || error instanceof PrintNodeError) {
+      return { ok: false, message: error.message };
+    }
+    return { ok: false, message: "Não foi possível preparar as etiquetas selecionadas." };
+  }
 }
 
 export async function savePushSubscriptionAction(subscription: { endpoint: string; keys: { p256dh: string; auth: string } }): Promise<ActionResult> {
