@@ -1,5 +1,5 @@
 begin;
-select plan(54);
+select plan(55);
 truncate table public.orders cascade;
 
 update public.products
@@ -53,6 +53,7 @@ select is((select count(*)::integer from public.order_events where event_type = 
 select is((select count(*)::integer from public.notification_outbox where kind = 'new_order'), 1, 'new order push is queued');
 select is((select count(*)::integer from public.order_items), 2, 'different variations of the same product create separate order lines');
 select is((select string_agg(variation_name, ', ' order by variation_name) from public.order_items), 'Com recheio, Sem recheio', 'regular order lines snapshot their selected variations');
+select is((select min(barcode_product_code) from public.order_items), '001', 'regular order lines snapshot their label product code');
 select is((select count(*)::integer from public.search_orders('joao goncalves')), 1, 'order search ignores accents in the query');
 select is((select count(*)::integer from public.search_orders('JOÃO GONÇALVES')), 1, 'order search remains case insensitive with accents');
 select is((select customer_nif from public.order_revisions where id = (select current_revision_id from public.orders limit 1)), '501964843', 'regular order stores the optional customer NIF');

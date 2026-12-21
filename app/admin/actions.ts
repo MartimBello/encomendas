@@ -38,6 +38,15 @@ const productQuantityFields = {
   unit_weight_label: z.string().trim().min(1).max(20),
 };
 
+const barcodeProductCode = z.preprocess(
+  (value) => typeof value === "string" && value.trim() === "" ? null : typeof value === "string" ? value.trim() : value,
+  z.string().regex(/^\d{3}$/).nullable(),
+);
+
+function barcodeConflict(error: unknown) {
+  return Boolean(error && typeof error === "object" && "code" in error && error.code === "23505");
+}
+
 const productUnitPrice = z.preprocess(
   (value) => value === "" ? null : value,
   z.coerce.number().nonnegative().max(1_000_000).nullable(),
@@ -184,22 +193,32 @@ function revalidateCategoryRoutes() {
 
 export async function createProductAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
   await requireProfile(["admin"]);
-  const parsed = z.object({ category_id: z.uuid(), name: z.string().trim().min(2).max(160), description: z.string().trim().max(1000), unit_label: z.string().trim().min(1).max(20), unit_price: productUnitPrice, minimum_quantity: z.coerce.number().positive(), quantity_step: z.coerce.number().positive(), position: z.coerce.number().int().min(0), requires_note: z.boolean(), ...productQuantityFields }).safeParse({ ...Object.fromEntries(formData), requires_note: formData.get("requires_note") === "on" });
+  const parsed = z.object({ category_id: z.uuid(), barcode_product_code: barcodeProductCode, name: z.string().trim().min(2).max(160), description: z.string().trim().max(1000), unit_label: z.string().trim().min(1).max(20), unit_price: productUnitPrice, minimum_quantity: z.coerce.number().positive(), quantity_step: z.coerce.number().positive(), position: z.coerce.number().int().min(0), requires_note: z.boolean(), ...productQuantityFields }).safeParse({ ...Object.fromEntries(formData), requires_note: formData.get("requires_note") === "on" });
   const variations = parseVariations(formData.get("variations"));
   if (!parsed.success || !variations.success || !validQuantityConfiguration(parsed.data.quantity_mode, variations.data.variations, parsed.data.minimum_quantity, parsed.data.quantity_step)) return { ok: false, message: "Verifique os dados do artigo. Use uma opção por linha e, se necessário, indique o preço como “Pequeno = 4,50”." };
   const { unit_price: unit_price_cents, ...product } = parsed.data;
-  const supabase = await createClient(); const { error } = await supabase!.from("products").insert({ ...product, unit_price_cents, variations: variations.data.variations, variation_prices: variations.data.variationPrices }); if (error) return { ok: false, message: databaseError(error) }; revalidateProductRoutes(); return { ok: true, message: "Artigo criado." };
+  const supabase = await createClient();
+  if (product.barcode_product_code) {
+    const { data: conflict } = await supabase!.from("seasonal_products").select("id").eq("barcode_product_code", product.barcode_product_code).limit(1).maybeSingle();
+    if (conflict) return { ok: false, message: "Este código de etiqueta já está atribuído a outro artigo." };
+  }
+  const { error } = await supabase!.from("products").insert({ ...product, unit_price_cents, variations: variations.data.variations, variation_prices: variations.data.variationPrices });
+  if (error) return { ok: false, message: barcodeConflict(error) ? "Este código de etiqueta já está atribuído a outro artigo." : databaseError(error) }; revalidateProductRoutes(); return { ok: true, message: "Artigo criado." };
 }
 
 export async function updateProductAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
   await requireProfile(["admin"]);
-  const parsed = z.object({ product_id: z.uuid(), category_id: z.uuid(), name: z.string().trim().min(2).max(160), description: z.string().trim().max(1000), unit_label: z.string().trim().min(1).max(20), unit_price: productUnitPrice, minimum_quantity: z.coerce.number().positive(), quantity_step: z.coerce.number().positive(), position: z.coerce.number().int().min(0), requires_note: z.boolean(), ...productQuantityFields }).safeParse({ ...Object.fromEntries(formData), requires_note: formData.get("requires_note") === "on" });
+  const parsed = z.object({ product_id: z.uuid(), category_id: z.uuid(), barcode_product_code: barcodeProductCode, name: z.string().trim().min(2).max(160), description: z.string().trim().max(1000), unit_label: z.string().trim().min(1).max(20), unit_price: productUnitPrice, minimum_quantity: z.coerce.number().positive(), quantity_step: z.coerce.number().positive(), position: z.coerce.number().int().min(0), requires_note: z.boolean(), ...productQuantityFields }).safeParse({ ...Object.fromEntries(formData), requires_note: formData.get("requires_note") === "on" });
   const variations = parseVariations(formData.get("variations"));
   if (!parsed.success || !variations.success || !validQuantityConfiguration(parsed.data.quantity_mode, variations.data.variations, parsed.data.minimum_quantity, parsed.data.quantity_step)) return { ok: false, message: "Verifique os dados do artigo. Use uma opção por linha e, se necessário, indique o preço como “Pequeno = 4,50”." };
   const { product_id: productId, unit_price: unit_price_cents, ...updates } = parsed.data;
   const supabase = await createClient();
+  if (updates.barcode_product_code) {
+    const { data: conflict } = await supabase!.from("seasonal_products").select("id").eq("barcode_product_code", updates.barcode_product_code).limit(1).maybeSingle();
+    if (conflict) return { ok: false, message: "Este código de etiqueta já está atribuído a outro artigo." };
+  }
   const { data, error } = await supabase!.from("products").update({ ...updates, unit_price_cents, variations: variations.data.variations, variation_prices: variations.data.variationPrices }).eq("id", productId).select("id").maybeSingle();
-  if (error || !data) return { ok: false, message: databaseError(error, "O artigo não existe ou não pôde ser atualizado.") };
+  if (error || !data) return { ok: false, message: barcodeConflict(error) ? "Este código de etiqueta já está atribuído a outro artigo." : databaseError(error, "O artigo não existe ou não pôde ser atualizado.") };
   revalidateProductRoutes();
   return { ok: true, message: "Artigo atualizado." };
 }
@@ -280,23 +299,33 @@ function revalidateSeasonalRoutes(campaignId: string) {
 
 export async function createSeasonalProductAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
   await requireProfile(["admin"]);
-  const parsed = z.object({ campaign_id: z.uuid(), category_id: z.uuid(), name: z.string().trim().min(2).max(160), description: z.string().trim().max(1000), unit_label: z.string().trim().min(1).max(20), unit_price: productUnitPrice, minimum_quantity: z.coerce.number().positive(), quantity_step: z.coerce.number().positive(), position: z.coerce.number().int().min(0), stock_limit: z.preprocess((value) => value === "" ? null : value, z.coerce.number().positive().nullable()), requires_note: z.boolean(), ...productQuantityFields }).safeParse({ ...Object.fromEntries(formData), requires_note: formData.get("requires_note") === "on" });
+  const parsed = z.object({ campaign_id: z.uuid(), category_id: z.uuid(), barcode_product_code: barcodeProductCode, name: z.string().trim().min(2).max(160), description: z.string().trim().max(1000), unit_label: z.string().trim().min(1).max(20), unit_price: productUnitPrice, minimum_quantity: z.coerce.number().positive(), quantity_step: z.coerce.number().positive(), position: z.coerce.number().int().min(0), stock_limit: z.preprocess((value) => value === "" ? null : value, z.coerce.number().positive().nullable()), requires_note: z.boolean(), ...productQuantityFields }).safeParse({ ...Object.fromEntries(formData), requires_note: formData.get("requires_note") === "on" });
   const variations = parseVariations(formData.get("variations"));
   if (!parsed.success || !variations.success || !validQuantityConfiguration(parsed.data.quantity_mode, variations.data.variations, parsed.data.minimum_quantity, parsed.data.quantity_step)) return { ok: false, message: "Verifique os dados do artigo sazonal. Use uma opção por linha e, se necessário, indique o preço como “Pequeno = 4,50”." };
   const { unit_price: unit_price_cents, ...product } = parsed.data;
-  const supabase = await createClient(); const { error } = await supabase!.from("seasonal_products").insert({ ...product, unit_price_cents, variations: variations.data.variations, variation_prices: variations.data.variationPrices });
-  if (error) return { ok: false, message: databaseError(error) };
+  const supabase = await createClient();
+  if (product.barcode_product_code) {
+    const { data: conflict } = await supabase!.from("products").select("id").eq("barcode_product_code", product.barcode_product_code).limit(1).maybeSingle();
+    if (conflict) return { ok: false, message: "Este código de etiqueta já está atribuído a outro artigo." };
+  }
+  const { error } = await supabase!.from("seasonal_products").insert({ ...product, unit_price_cents, variations: variations.data.variations, variation_prices: variations.data.variationPrices });
+  if (error) return { ok: false, message: barcodeConflict(error) ? "Este código de etiqueta já está atribuído a outro artigo." : databaseError(error) };
   revalidateSeasonalRoutes(parsed.data.campaign_id); return { ok: true, message: "Artigo adicionado ao menu especial." };
 }
 
 export async function updateSeasonalProductAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
   await requireProfile(["admin"]);
-  const parsed = z.object({ product_id: z.uuid(), category_id: z.preprocess((value) => value === "" ? null : value, z.uuid().nullable()), name: z.string().trim().min(2).max(160), description: z.string().trim().max(1000), unit_label: z.string().trim().min(1).max(20), unit_price: productUnitPrice, minimum_quantity: z.coerce.number().positive(), quantity_step: z.coerce.number().positive(), position: z.coerce.number().int().min(0), stock_limit: z.preprocess((value) => value === "" ? null : value, z.coerce.number().positive().nullable()), requires_note: z.boolean(), ...productQuantityFields }).safeParse({ ...Object.fromEntries(formData), requires_note: formData.get("requires_note") === "on" });
+  const parsed = z.object({ product_id: z.uuid(), category_id: z.preprocess((value) => value === "" ? null : value, z.uuid().nullable()), barcode_product_code: barcodeProductCode, name: z.string().trim().min(2).max(160), description: z.string().trim().max(1000), unit_label: z.string().trim().min(1).max(20), unit_price: productUnitPrice, minimum_quantity: z.coerce.number().positive(), quantity_step: z.coerce.number().positive(), position: z.coerce.number().int().min(0), stock_limit: z.preprocess((value) => value === "" ? null : value, z.coerce.number().positive().nullable()), requires_note: z.boolean(), ...productQuantityFields }).safeParse({ ...Object.fromEntries(formData), requires_note: formData.get("requires_note") === "on" });
   const variations = parseVariations(formData.get("variations"));
   if (!parsed.success || !variations.success || !validQuantityConfiguration(parsed.data.quantity_mode, variations.data.variations, parsed.data.minimum_quantity, parsed.data.quantity_step)) return { ok: false, message: "Verifique os dados do artigo sazonal. Use uma opção por linha e, se necessário, indique o preço como “Pequeno = 4,50”." };
   const { product_id: productId, unit_price: unit_price_cents, ...updates } = parsed.data;
-  const supabase = await createClient(); const { data, error } = await supabase!.from("seasonal_products").update({ ...updates, unit_price_cents, variations: variations.data.variations, variation_prices: variations.data.variationPrices }).eq("id", productId).select("campaign_id").maybeSingle();
-  if (error || !data) return { ok: false, message: databaseError(error, "O artigo não existe ou não pôde ser atualizado.") };
+  const supabase = await createClient();
+  if (updates.barcode_product_code) {
+    const { data: conflict } = await supabase!.from("products").select("id").eq("barcode_product_code", updates.barcode_product_code).limit(1).maybeSingle();
+    if (conflict) return { ok: false, message: "Este código de etiqueta já está atribuído a outro artigo." };
+  }
+  const { data, error } = await supabase!.from("seasonal_products").update({ ...updates, unit_price_cents, variations: variations.data.variations, variation_prices: variations.data.variationPrices }).eq("id", productId).select("campaign_id").maybeSingle();
+  if (error || !data) return { ok: false, message: barcodeConflict(error) ? "Este código de etiqueta já está atribuído a outro artigo." : databaseError(error, "O artigo não existe ou não pôde ser atualizado.") };
   revalidateSeasonalRoutes(data.campaign_id);
   return { ok: true, message: "Artigo atualizado." };
 }

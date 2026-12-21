@@ -5,6 +5,7 @@ import { getOrder } from "@/lib/data";
 import { formatDateTime } from "@/lib/dates";
 import { formatItemQuantity, formatProductName } from "@/lib/utils";
 import { PageHeader } from "@/components/page-header";
+import { PrintLabelsButton } from "@/components/print-labels-button";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,7 +19,7 @@ export default async function KitchenOrderPage({ params }: PageProps<"/cozinha/e
   if (!revision) notFound();
 
   return <>
-    <PageHeader title={order.order_number} description={`${order.campaign ? `${order.campaign.name} · ` : ""}Versão ${order.current_version} · ${order.ordering_store?.name}${revision.fulfillment_type === "pickup" ? ` → ${order.pickup_store?.name}` : " · Entrega em casa"}`} actions={<div className="flex gap-2"><Button asChild variant="outline"><Link href={order.campaign ? "/cozinha/sazonais" : "/cozinha"}><ArrowLeft /> Fila</Link></Button>{order.status === "accepted" && <Button asChild><Link href={`/encomendas/${order.id}/imprimir`} target="_blank"><Printer /> Imprimir</Link></Button>}</div>} />
+    <PageHeader title={order.order_number} description={`${order.campaign ? `${order.campaign.name} · ` : ""}Versão ${order.current_version} · ${order.ordering_store?.name}${revision.fulfillment_type === "pickup" ? ` → ${order.pickup_store?.name}` : " · Entrega em casa"}`} actions={<div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link href={order.campaign ? "/cozinha/sazonais" : "/cozinha"}><ArrowLeft /> Fila</Link></Button>{order.status === "accepted" && <><Button asChild><Link href={`/encomendas/${order.id}/imprimir`} target="_blank"><Printer /> Imprimir</Link></Button><PrintLabelsButton orderId={order.id} /></>}</div>} />
     <div className="mb-5"><StatusBadge status={order.status} revised={order.current_version > 1} /></div>
     <div className="grid gap-5 lg:grid-cols-[1fr_.8fr]">
       <Card><CardHeader><CardTitle>Artigos</CardTitle></CardHeader><CardContent className="space-y-3">{revision.items?.map((item) => <div key={item.id} className="flex justify-between gap-4 border-b pb-3"><div><p className="font-semibold">{formatProductName(item.product_name, item.variation_name)}</p><p className="text-sm text-muted-foreground">{item.item_note || "Sem observações"}</p></div><strong className="text-right">{formatItemQuantity(item)}</strong></div>)}{revision.general_notes && <p className="rounded-xl bg-amber-50 p-3 text-sm"><strong>Observações gerais:</strong><br />{revision.general_notes}</p>}</CardContent></Card>
