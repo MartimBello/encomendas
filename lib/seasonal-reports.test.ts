@@ -40,6 +40,7 @@ function order(options: {
   address?: string | null;
   customerName?: string | null;
   customerPhone?: string | null;
+  generalNotes?: string;
   pickupStoreId?: string;
   pickupStoreName?: string;
   unitPriceCents?: number | null;
@@ -82,7 +83,7 @@ function order(options: {
       pickup_at: options.date ?? "2026-12-24T10:00:00Z",
       fulfillment_type: fulfillment,
       delivery_address: fulfillment === "delivery" ? options.address ?? "Rua das Flores, Porto" : null,
-      general_notes: "",
+      general_notes: options.generalNotes ?? "",
       created_at: "2026-12-19T10:00:00Z",
       anonymized_at: null,
       items: [{
@@ -119,7 +120,7 @@ describe("seasonal export definition", () => {
 
 describe("seasonal export building", () => {
   it("creates one operational sheet per accepted order with the required customer and service information", () => {
-    const pickup = order();
+    const pickup = order({ generalNotes: "Sem cebola.\nEmbalar separadamente." });
     const delivery = order({
       id: "70000000-0000-4000-8000-000000000002",
       number: "SAZ-002",
@@ -140,6 +141,7 @@ describe("seasonal export building", () => {
       customerName: "Joana Coração",
       customerPhone: "912345678",
       deliveryAddress: null,
+      generalNotes: "Sem cebola.\nEmbalar separadamente.",
     });
     expect(report.orderSheets[1].deliveryAddress).toBe("Avenida Central, Braga");
     expect(report.orderSheets[0].items[0]).toMatchObject({ product: "Peru · Recheado", quantity: "2 un.", unitWeights: "3,2 kg · 3,5 kg", totalWeight: "6,7 kg" });
@@ -303,7 +305,7 @@ describe("seasonal export building", () => {
 describe("seasonal export PDF", () => {
   it("renders order sheets plus summed and per-order product reports as valid Unicode PDFs", async () => {
     const orders = [
-      order(),
+      order({ generalNotes: "Sem cebola.\nEmbalar separadamente." }),
       order({ id: "70000000-0000-4000-8000-000000000007", number: "SAZ-007", fulfillment: "delivery", date: "2026-12-25T12:30:00Z", customerName: "Manuel Silva" }),
     ];
     const sheets = buildSeasonalReport(campaign, orders, defaultSeasonalReportDefinition(), "2026-12-21T12:00:00Z");
