@@ -58,6 +58,22 @@ function infoCell(doc: PDFKit.PDFDocument, label: string, value: string, x: numb
   doc.fillColor(palette.ink).font("Noto").fontSize(10).text(printable(value), x, y + 13, { width, height: 32, ellipsis: true });
 }
 
+function orderNotesHeight(doc: PDFKit.PDFDocument, notes: string) {
+  const width = doc.page.width - margin * 2 - 24;
+  doc.font("Noto").fontSize(9);
+  return Math.max(54, doc.heightOfString(printable(notes), { width, lineGap: 2 }) + 38);
+}
+
+function orderNotes(doc: PDFKit.PDFDocument, notes: string) {
+  const y = doc.y;
+  const width = doc.page.width - margin * 2;
+  const height = orderNotesHeight(doc, notes);
+  doc.roundedRect(margin, y, width, height, 5).fillAndStroke(palette.soft, palette.border);
+  doc.fillColor(palette.muted).font("NotoBold").fontSize(7).text("OBSERVAÇÕES", margin + 12, y + 10, { width: width - 24 });
+  doc.fillColor(palette.ink).font("Noto").fontSize(9).text(printable(notes), margin + 12, y + 27, { width: width - 24, lineGap: 2 });
+  doc.y = y + height + 14;
+}
+
 function orderHeader(doc: PDFKit.PDFDocument, report: SeasonalReportView, sheet: SeasonalOrderSheet, continued = false) {
   doc.fillColor(palette.muted).font("NotoBold").fontSize(8).text(printable(report.campaignName.toUpperCase()), margin, margin);
   doc.fillColor(palette.ink).font("NotoBold").fontSize(20).text(`Encomenda ${printable(sheet.orderNumber)}${continued ? " (continuação)" : ""}`, margin, margin + 18, {
@@ -85,6 +101,13 @@ function orderHeader(doc: PDFKit.PDFDocument, report: SeasonalReportView, sheet:
   }
   infoCell(doc, "Loja de origem", sheet.orderingStore, margin, doc.y, available);
   doc.y += 54;
+  if (sheet.generalNotes) {
+    if (doc.y + orderNotesHeight(doc, sheet.generalNotes) > pageBottom(doc)) {
+      doc.addPage();
+      orderHeader(doc, report, sheet, true);
+    }
+    orderNotes(doc, sheet.generalNotes);
+  }
 }
 
 function orderTableHeader(doc: PDFKit.PDFDocument, totals = false) {
@@ -142,6 +165,10 @@ function orderRow(doc: PDFKit.PDFDocument, product: string, quantity: string, we
 function drawOrderSheet(doc: PDFKit.PDFDocument, report: SeasonalReportView, sheet: SeasonalOrderSheet) {
   doc.addPage();
   orderHeader(doc, report, sheet);
+  if (doc.y + 70 > pageBottom(doc)) {
+    doc.addPage();
+    orderHeader(doc, report, sheet, true);
+  }
   doc.fillColor(palette.ink).font("NotoBold").fontSize(11).text("Artigos", margin, doc.y + 4);
   doc.y += 24;
   orderTableHeader(doc);

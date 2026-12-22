@@ -64,10 +64,10 @@ insert into public.seasonal_campaigns (
 
 insert into public.seasonal_products (
   id, campaign_id, category_id, barcode_product_code, name, description, unit_label, minimum_quantity, quantity_step,
-  quantity_mode, unit_weight_label, variations, requires_note, position, unit_price_cents
+  quantity_mode, unit_weight_label, variations, variation_barcode_codes, requires_note, position, unit_price_cents
 ) values
-  ('41000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '101', 'Peru assado', 'Peru assado pronto a servir', 'un.', 1, 1, 'unit_weight', 'kg', array['Com recheio', 'Sem recheio'], true, 10, 1599),
-  ('41000000-0000-4000-8000-000000000002', '40000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000003', '102', 'Bolo-rei', 'Receita tradicional', 'un.', 1, 1, 'selection', 'kg', array['Pequeno', 'Grande'], false, 20, 1399)
+  ('41000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '101', 'Peru assado', 'Peru assado pronto a servir', 'un.', 1, 1, 'unit_weight', 'kg', array['Com recheio', 'Sem recheio'], '{"Com recheio":"103","Sem recheio":"104"}'::jsonb, true, 10, 1599),
+  ('41000000-0000-4000-8000-000000000002', '40000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000003', '102', 'Bolo-rei', 'Receita tradicional', 'un.', 1, 1, 'selection', 'kg', array['Pequeno', 'Grande'], '{"Pequeno":"105","Grande":"106"}'::jsonb, false, 20, 1399)
 on conflict (id) do nothing;
 
 insert into public.seasonal_pickup_slots (

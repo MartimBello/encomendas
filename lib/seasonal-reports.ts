@@ -38,6 +38,7 @@ export type SeasonalOrderSheet = {
   customerName: string;
   customerPhone: string;
   deliveryAddress: string | null;
+  generalNotes: string;
   estimatedRevenue: string;
   items: SeasonalOrderSheetItem[];
 };
@@ -191,6 +192,7 @@ function buildOrderSheets(orders: Order[]): SeasonalOrderSheet[] {
       customerName: revision.customer_name ?? "Dados anonimizados",
       customerPhone: revision.customer_phone ?? "Não indicado",
       deliveryAddress: revision.fulfillment_type === "delivery" ? revision.delivery_address ?? "Não indicada" : null,
+      generalNotes: revision.general_notes.trim(),
       estimatedRevenue: revenue
         ? `${formatCurrency(revenue.totalCents)}${revenue.complete ? "" : " · parcial"}`
         : "Sem preços definidos",

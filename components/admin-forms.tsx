@@ -9,7 +9,7 @@ import { ArrowDown, ArrowUp, GripVertical, LoaderCircle, Pencil, Plus, RefreshCw
 import { toast } from "sonner";
 import { createCategoryAction, createLocationAction, createPickupWindowAction, createProductAction, inviteUserAction, reorderCategoriesAction, retryNotificationsAction, toggleLocationAction, toggleProductAction, toggleUserAction, updateCategoryAction, updateOrderingRulesAction, updateProductAction, updateRetentionSettingsAction } from "@/app/admin/actions";
 import type { Location, OrderingSettings, Product } from "@/lib/domain";
-import { formatVariationPricing } from "@/lib/utils";
+import { formatVariationBarcodeCodes, formatVariationPricing } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -213,7 +213,7 @@ export function ProductForm({ categories }: { categories: { id: string; name: st
     <FieldGroup className="grid sm:grid-cols-2 lg:grid-cols-3">
       <Field><FieldLabel htmlFor="product-category">Categoria</FieldLabel><NativeSelect id="product-category" name="category_id" defaultValue={categories[0]?.id} required><NativeSelectOption value="" disabled>Escolher categoria</NativeSelectOption>{categories.map((category) => <NativeSelectOption key={category.id} value={category.id}>{category.name}</NativeSelectOption>)}</NativeSelect></Field>
       <Field><FieldLabel htmlFor="product-name">Nome</FieldLabel><Input id="product-name" name="name" placeholder="Nome do artigo" required /></Field>
-      <Field><FieldLabel htmlFor="product-barcode-code">Código de etiqueta</FieldLabel><Input id="product-barcode-code" name="barcode_product_code" inputMode="numeric" pattern="[0-9]{3}" maxLength={3} placeholder="000–999" /><p className="text-xs text-muted-foreground">3 algarismos para o código EAN-13.</p></Field>
+      <Field><FieldLabel htmlFor="product-barcode-code">Código geral de etiqueta</FieldLabel><Input id="product-barcode-code" name="barcode_product_code" inputMode="numeric" pattern="[0-9]{3}" maxLength={3} placeholder="000–999" /><p className="text-xs text-muted-foreground">Usado sem variação ou quando a variação não tem código próprio.</p></Field>
       <Field><FieldLabel htmlFor="product-description">Descrição</FieldLabel><Input id="product-description" name="description" placeholder="Descrição" /></Field>
       <Field><FieldLabel htmlFor="product-unit">Unidade (quantidade normal)</FieldLabel><Input id="product-unit" name="unit_label" defaultValue="un." placeholder="kg, tab., dose…" required /></Field>
       <Field><FieldLabel htmlFor="product-unit-price">Preço base por unidade / peso (€)</FieldLabel><Input id="product-unit-price" name="unit_price" type="number" inputMode="decimal" min="0" max="1000000" step="0.01" placeholder="Sem preço base" /></Field>
@@ -223,6 +223,7 @@ export function ProductForm({ categories }: { categories: { id: string; name: st
       <Field><FieldLabel htmlFor="product-step">Incremento</FieldLabel><Input id="product-step" name="quantity_step" type="number" min="0.001" step="0.001" defaultValue="1" required /></Field>
       <Field><FieldLabel htmlFor="product-position">Posição na categoria</FieldLabel><Input id="product-position" name="position" type="number" min="0" defaultValue="0" required /></Field>
       <Field className="sm:col-span-2 lg:col-span-3"><FieldLabel htmlFor="product-variations">Opções / variações (uma por linha)</FieldLabel><Textarea id="product-variations" name="variations" placeholder={"Pequeno = 4,50\nGrande = 6,00\nCom recheio"} /><p className="text-xs text-muted-foreground">Adicione “= preço” para definir um preço diferente; linhas sem preço usam o preço base.</p></Field>
+      <Field className="sm:col-span-2 lg:col-span-3"><FieldLabel htmlFor="product-variation-barcode-codes">Códigos de etiqueta por variação</FieldLabel><Textarea id="product-variation-barcode-codes" name="variation_barcode_codes" placeholder={"Pequeno = 101\nGrande = 102"} /><p className="text-xs text-muted-foreground">Use o nome exato da variação e um código diferente de 3 algarismos por linha. O código geral é usado quando uma variação não tem código próprio.</p></Field>
       <Field orientation="horizontal"><Switch id="requires-note" name="requires_note" /><FieldLabel htmlFor="requires-note">Observação obrigatória</FieldLabel></Field>
       <Field className="sm:col-span-2 lg:col-span-3"><Message state={state} /><Button className="w-fit" disabled={pending || !categories.length}>{pending && <LoaderCircle className="animate-spin" />}<Plus data-icon="inline-start" />Adicionar artigo</Button></Field>
     </FieldGroup>
@@ -253,6 +254,7 @@ export function ProductEditForm({ product, categories }: { product: Product; cat
       unit_weight_label: product.unit_weight_label,
       position: product.position,
       variations: formatVariationPricing(product),
+      variation_barcode_codes: formatVariationBarcodeCodes(product),
       requires_note: product.requires_note,
     })));
   });
@@ -265,7 +267,7 @@ export function ProductEditForm({ product, categories }: { product: Product; cat
         <FieldGroup className="grid sm:grid-cols-2 lg:grid-cols-3">
           <Field><FieldLabel htmlFor={`${fieldId}-category`}>Categoria</FieldLabel><NativeSelect id={`${fieldId}-category`} name="category_id" defaultValue={product.category_id} required>{categories.map((category) => <NativeSelectOption key={category.id} value={category.id}>{category.name}</NativeSelectOption>)}</NativeSelect></Field>
           <Field><FieldLabel htmlFor={`${fieldId}-name`}>Nome</FieldLabel><Input id={`${fieldId}-name`} name="name" defaultValue={product.name} required /></Field>
-          <Field><FieldLabel htmlFor={`${fieldId}-barcode-code`}>Código de etiqueta</FieldLabel><Input id={`${fieldId}-barcode-code`} name="barcode_product_code" inputMode="numeric" pattern="[0-9]{3}" maxLength={3} defaultValue={product.barcode_product_code ?? ""} placeholder="000–999" /><p className="text-xs text-muted-foreground">3 algarismos para o código EAN-13.</p></Field>
+          <Field><FieldLabel htmlFor={`${fieldId}-barcode-code`}>Código geral de etiqueta</FieldLabel><Input id={`${fieldId}-barcode-code`} name="barcode_product_code" inputMode="numeric" pattern="[0-9]{3}" maxLength={3} defaultValue={product.barcode_product_code ?? ""} placeholder="000–999" /><p className="text-xs text-muted-foreground">Usado sem variação ou como fallback.</p></Field>
           <Field><FieldLabel htmlFor={`${fieldId}-description`}>Descrição</FieldLabel><Input id={`${fieldId}-description`} name="description" defaultValue={product.description} /></Field>
           <Field><FieldLabel htmlFor={`${fieldId}-unit`}>Unidade (quantidade normal)</FieldLabel><Input id={`${fieldId}-unit`} name="unit_label" defaultValue={product.unit_label} required /></Field>
           <Field><FieldLabel htmlFor={`${fieldId}-unit-price`}>Preço base por unidade / peso (€)</FieldLabel><Input id={`${fieldId}-unit-price`} name="unit_price" type="number" inputMode="decimal" min="0" max="1000000" step="0.01" defaultValue={product.unit_price_cents === null ? "" : product.unit_price_cents / 100} placeholder="Sem preço base" /></Field>
@@ -275,6 +277,7 @@ export function ProductEditForm({ product, categories }: { product: Product; cat
           <Field><FieldLabel htmlFor={`${fieldId}-step`}>Incremento</FieldLabel><Input id={`${fieldId}-step`} name="quantity_step" type="number" min="0.001" step="0.001" defaultValue={product.quantity_step} required /></Field>
           <Field><FieldLabel htmlFor={`${fieldId}-position`}>Posição na categoria</FieldLabel><Input id={`${fieldId}-position`} name="position" type="number" min="0" defaultValue={product.position} required /></Field>
           <Field className="sm:col-span-2 lg:col-span-3"><FieldLabel htmlFor={`${fieldId}-variations`}>Opções / variações (uma por linha)</FieldLabel><Textarea id={`${fieldId}-variations`} name="variations" defaultValue={formatVariationPricing(product)} placeholder={"Pequeno = 4,50\nGrande = 6,00"} /><p className="text-xs text-muted-foreground">Adicione “= preço” para definir um preço diferente; linhas sem preço usam o preço base.</p></Field>
+          <Field className="sm:col-span-2 lg:col-span-3"><FieldLabel htmlFor={`${fieldId}-variation-barcode-codes`}>Códigos de etiqueta por variação</FieldLabel><Textarea id={`${fieldId}-variation-barcode-codes`} name="variation_barcode_codes" defaultValue={formatVariationBarcodeCodes(product)} placeholder={"Pequeno = 101\nGrande = 102"} /><p className="text-xs text-muted-foreground">Use o nome exato da variação e um código diferente de 3 algarismos por linha. O código geral é usado como fallback.</p></Field>
           <Field orientation="horizontal"><Switch id={`${fieldId}-requires-note`} name="requires_note" defaultChecked={product.requires_note} /><FieldLabel htmlFor={`${fieldId}-requires-note`}>Observação obrigatória</FieldLabel></Field>
           {error && <FieldError className="sm:col-span-2 lg:col-span-3">{error}</FieldError>}
           <DialogFooter className="sm:col-span-2 lg:col-span-3"><DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose><Button disabled={pending}>{pending && <LoaderCircle className="animate-spin" />}Guardar alterações</Button></DialogFooter>

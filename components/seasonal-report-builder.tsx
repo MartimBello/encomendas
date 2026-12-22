@@ -43,6 +43,7 @@ function OrderSheetPreview({ report }: { report: SeasonalReportPreview }) {
       <div><dt className="text-xs font-medium text-muted-foreground">Telefone</dt><dd className="font-medium">{sheet.customerPhone}</dd></div>
       {sheet.deliveryAddress && <div className="sm:col-span-2"><dt className="text-xs font-medium text-muted-foreground">Morada de entrega</dt><dd className="font-medium">{sheet.deliveryAddress}</dd></div>}
       <div className="sm:col-span-2"><dt className="text-xs font-medium text-muted-foreground">Total</dt><dd className="font-medium">{sheet.estimatedRevenue}</dd></div>
+      {sheet.generalNotes && <div className="sm:col-span-2"><dt className="text-xs font-medium text-muted-foreground">Observações</dt><dd className="whitespace-pre-wrap font-medium">{sheet.generalNotes}</dd></div>}
     </dl>
     <div className="overflow-hidden rounded-xl border">
       <Table><TableHeader><TableRow><TableHead>Artigo</TableHead><TableHead className="text-right">Quantidade</TableHead><TableHead className="text-right">Pesos por unidade / total</TableHead></TableRow></TableHeader>

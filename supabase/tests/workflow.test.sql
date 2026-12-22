@@ -1,11 +1,20 @@
 begin;
-select plan(55);
+select plan(56);
 truncate table public.orders cascade;
 
 update public.products
 set variations = array['Com recheio', 'Sem recheio'], unit_price_cents = 1299,
-    variation_prices = '{"Com recheio":1499,"Sem recheio":1099}'::jsonb
+    variation_prices = '{"Com recheio":1499,"Sem recheio":1099}'::jsonb,
+    variation_barcode_codes = '{"Com recheio":"111","Sem recheio":"112"}'::jsonb
 where id = '30000000-0000-4000-8000-000000000001';
+
+select throws_ok(
+  $$ update public.products
+     set variations = array['Duplicado'], variation_barcode_codes = '{"Duplicado":"111"}'::jsonb
+     where id = '30000000-0000-4000-8000-000000000002' $$,
+  '23505', 'Este código de etiqueta já está atribuído a outro artigo.',
+  'variation label codes remain unique across products'
+);
 
 update public.products
 set quantity_mode = 'unit_weight', unit_weight_label = 'kg', unit_price_cents = 2500
@@ -53,7 +62,7 @@ select is((select count(*)::integer from public.order_events where event_type = 
 select is((select count(*)::integer from public.notification_outbox where kind = 'new_order'), 1, 'new order push is queued');
 select is((select count(*)::integer from public.order_items), 2, 'different variations of the same product create separate order lines');
 select is((select string_agg(variation_name, ', ' order by variation_name) from public.order_items), 'Com recheio, Sem recheio', 'regular order lines snapshot their selected variations');
-select is((select min(barcode_product_code) from public.order_items), '001', 'regular order lines snapshot their label product code');
+select is((select string_agg(barcode_product_code, ', ' order by variation_name) from public.order_items), '111, 112', 'regular order lines snapshot each variation label code');
 select is((select count(*)::integer from public.search_orders('joao goncalves')), 1, 'order search ignores accents in the query');
 select is((select count(*)::integer from public.search_orders('JOÃO GONÇALVES')), 1, 'order search remains case insensitive with accents');
 select is((select customer_nif from public.order_revisions where id = (select current_revision_id from public.orders limit 1)), '501964843', 'regular order stores the optional customer NIF');

@@ -2,12 +2,13 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import type { LabelPrintJob, Location, NotificationJob, Order, OrderItem, OrderRevision, OrderStatus, OrderingSettings, PickupWindow, Product, ProductQuantityMode, SeasonalCampaign, WeeklyMenuOrder } from "@/lib/domain";
-import { estimateLineTotalCents, getProductUnitPriceCents } from "@/lib/utils";
+import { estimateLineTotalCents, getProductBarcodeCode, getProductUnitPriceCents } from "@/lib/utils";
 
 type SupabaseClient = NonNullable<Awaited<ReturnType<typeof createClient>>>;
 type CatalogPrice = {
   id: string;
   barcode_product_code: string | null;
+  variation_barcode_codes: Record<string, string>;
   quantity_mode: ProductQuantityMode;
   unit_price_cents: number | null;
   variation_prices: Record<string, number>;
@@ -20,10 +21,10 @@ async function calculateOrderItemPrices(supabase: SupabaseClient, items: OrderIt
   const seasonalProductIds = [...new Set(items.flatMap((item) => item.seasonal_product_id ? [item.seasonal_product_id] : []))];
   const [productsResult, seasonalProductsResult] = await Promise.all([
     productIds.length
-      ? supabase.from("products").select("id,barcode_product_code,quantity_mode,unit_price_cents,variation_prices").in("id", productIds)
+      ? supabase.from("products").select("id,barcode_product_code,variation_barcode_codes,quantity_mode,unit_price_cents,variation_prices").in("id", productIds)
       : Promise.resolve({ data: [], error: null }),
     seasonalProductIds.length
-      ? supabase.from("seasonal_products").select("id,barcode_product_code,quantity_mode,unit_price_cents,variation_prices").in("id", seasonalProductIds)
+      ? supabase.from("seasonal_products").select("id,barcode_product_code,variation_barcode_codes,quantity_mode,unit_price_cents,variation_prices").in("id", seasonalProductIds)
       : Promise.resolve({ data: [], error: null }),
   ]);
   if (productsResult.error) throw productsResult.error;
@@ -39,7 +40,7 @@ async function calculateOrderItemPrices(supabase: SupabaseClient, items: OrderIt
       ? productPrices.get(item.product_id)
       : seasonalProductPrices.get(item.seasonal_product_id ?? "");
     if (!product) continue;
-    item.barcode_product_code ??= product.barcode_product_code;
+    item.barcode_product_code ??= getProductBarcodeCode(product, item.variation_name);
     item.unit_price_cents = getProductUnitPriceCents(product, item.variation_name);
     item.estimated_total_cents = estimateLineTotalCents(product, Number(item.quantity), item.unit_weights ?? [], item.variation_name);
   }

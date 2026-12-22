@@ -20,7 +20,7 @@ import {
 } from "@/app/admin/actions";
 import { APP_TIME_ZONE } from "@/lib/dates";
 import type { Location, SeasonalCampaign, SeasonalPickupSlot, SeasonalProduct } from "@/lib/domain";
-import { formatVariationPricing } from "@/lib/utils";
+import { formatVariationBarcodeCodes, formatVariationPricing } from "@/lib/utils";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -147,8 +147,9 @@ export function SeasonalProductForm({ campaignId, categories }: { campaignId: st
       <Input id="season-product-name" name="name" placeholder="Nome do artigo" required />
     </div>
     <div className="flex flex-col gap-2">
-      <Label htmlFor="season-product-barcode-code">Código de etiqueta</Label>
+      <Label htmlFor="season-product-barcode-code">Código geral de etiqueta</Label>
       <Input id="season-product-barcode-code" name="barcode_product_code" inputMode="numeric" pattern="[0-9]{3}" maxLength={3} placeholder="000–999" />
+      <p className="text-xs text-muted-foreground">Usado sem variação ou quando a variação não tem código próprio.</p>
     </div>
     <div className="flex flex-col gap-2">
       <Label htmlFor="season-product-description">Descrição</Label>
@@ -178,6 +179,7 @@ export function SeasonalProductForm({ campaignId, categories }: { campaignId: st
       <Input id="season-product-stock" name="stock_limit" type="number" min="0.001" step="0.001" placeholder="Sem limite" />
     </div>
     <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-4"><Label htmlFor="season-product-variations">Opções / variações (uma por linha)</Label><Textarea id="season-product-variations" name="variations" placeholder={"Pequeno = 4,50\nGrande = 6,00\nCom recheio"} /><p className="text-xs text-muted-foreground">Adicione “= preço” para definir um preço diferente; linhas sem preço usam o preço base.</p></div>
+    <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-4"><Label htmlFor="season-product-variation-barcode-codes">Códigos de etiqueta por variação</Label><Textarea id="season-product-variation-barcode-codes" name="variation_barcode_codes" placeholder={"Pequeno = 901\nGrande = 902"} /><p className="text-xs text-muted-foreground">Use o nome exato da variação e um código diferente de 3 algarismos por linha. O código geral é usado quando uma variação não tem código próprio.</p></div>
     <div className="flex items-center gap-2 rounded-xl border px-3"><Switch id="season-requires-note" name="requires_note" /><Label htmlFor="season-requires-note">Nota obrigatória</Label></div>
     <div className="sm:col-span-2 lg:col-span-4"><Message state={state} /><Button className="mt-2" disabled={pending || !categories.length}><Plus />Adicionar artigo</Button></div>
   </form>;
@@ -208,6 +210,7 @@ export function SeasonalProductEditForm({ product, categories }: { product: Seas
       position: product.position,
       stock_limit: product.stock_limit ?? "",
       variations: formatVariationPricing(product),
+      variation_barcode_codes: formatVariationBarcodeCodes(product),
       requires_note: product.requires_note,
     })));
   });
@@ -219,7 +222,7 @@ export function SeasonalProductEditForm({ product, categories }: { product: Seas
         <input type="hidden" name="product_id" value={product.id} />
         <div className="flex flex-col gap-2"><Label htmlFor={`${fieldId}-category`}>Categoria</Label><NativeSelect id={`${fieldId}-category`} name="category_id" defaultValue={product.category_id ?? ""} required><NativeSelectOption value="" disabled>Escolher categoria</NativeSelectOption>{categories.map((category) => <NativeSelectOption key={category.id} value={category.id}>{category.name}</NativeSelectOption>)}</NativeSelect></div>
         <div className="flex flex-col gap-2"><Label htmlFor={`${fieldId}-name`}>Nome</Label><Input id={`${fieldId}-name`} name="name" defaultValue={product.name} required /></div>
-        <div className="flex flex-col gap-2"><Label htmlFor={`${fieldId}-barcode-code`}>Código de etiqueta</Label><Input id={`${fieldId}-barcode-code`} name="barcode_product_code" inputMode="numeric" pattern="[0-9]{3}" maxLength={3} defaultValue={product.barcode_product_code ?? ""} placeholder="000–999" /></div>
+        <div className="flex flex-col gap-2"><Label htmlFor={`${fieldId}-barcode-code`}>Código geral de etiqueta</Label><Input id={`${fieldId}-barcode-code`} name="barcode_product_code" inputMode="numeric" pattern="[0-9]{3}" maxLength={3} defaultValue={product.barcode_product_code ?? ""} placeholder="000–999" /><p className="text-xs text-muted-foreground">Usado sem variação ou como fallback.</p></div>
         <div className="flex flex-col gap-2"><Label htmlFor={`${fieldId}-description`}>Descrição</Label><Input id={`${fieldId}-description`} name="description" defaultValue={product.description} /></div>
         <div className="flex flex-col gap-2"><Label htmlFor={`${fieldId}-unit`}>Unidade (quantidade normal)</Label><Input id={`${fieldId}-unit`} name="unit_label" defaultValue={product.unit_label} required /></div>
         <Field><FieldLabel htmlFor={`${fieldId}-unit-price`}>Preço base por unidade / peso (€)</FieldLabel><Input id={`${fieldId}-unit-price`} name="unit_price" type="number" inputMode="decimal" min="0" max="1000000" step="0.01" defaultValue={product.unit_price_cents === null ? "" : product.unit_price_cents / 100} placeholder="Sem preço base" /></Field>
@@ -230,6 +233,7 @@ export function SeasonalProductEditForm({ product, categories }: { product: Seas
         <div className="flex flex-col gap-2"><Label htmlFor={`${fieldId}-position`}>Posição no menu</Label><Input id={`${fieldId}-position`} name="position" type="number" min="0" defaultValue={product.position} required /></div>
         <div className="flex flex-col gap-2"><Label htmlFor={`${fieldId}-stock`}>Limite de stock</Label><Input id={`${fieldId}-stock`} name="stock_limit" type="number" min="0.001" step="0.001" defaultValue={product.stock_limit ?? ""} placeholder="Sem limite" /></div>
         <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-3"><Label htmlFor={`${fieldId}-variations`}>Opções / variações (uma por linha)</Label><Textarea id={`${fieldId}-variations`} name="variations" defaultValue={formatVariationPricing(product)} placeholder={"Pequeno = 4,50\nGrande = 6,00"} /><p className="text-xs text-muted-foreground">Adicione “= preço” para definir um preço diferente; linhas sem preço usam o preço base.</p></div>
+        <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-3"><Label htmlFor={`${fieldId}-variation-barcode-codes`}>Códigos de etiqueta por variação</Label><Textarea id={`${fieldId}-variation-barcode-codes`} name="variation_barcode_codes" defaultValue={formatVariationBarcodeCodes(product)} placeholder={"Pequeno = 901\nGrande = 902"} /><p className="text-xs text-muted-foreground">Use o nome exato da variação e um código diferente de 3 algarismos por linha. O código geral é usado como fallback.</p></div>
         <div className="flex items-center gap-2 rounded-xl border px-3"><Switch id={`${fieldId}-requires-note`} name="requires_note" defaultChecked={product.requires_note} /><Label htmlFor={`${fieldId}-requires-note`}>Nota obrigatória</Label></div>
         <div className="sm:col-span-2 lg:col-span-3"><Message state={{ ok: false, message: error }} /></div>
         <DialogFooter className="sm:col-span-2 lg:col-span-3"><DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose><Button disabled={pending}>{pending && <LoaderCircle data-icon="inline-start" className="animate-spin" />}Guardar alterações</Button></DialogFooter>
