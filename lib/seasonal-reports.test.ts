@@ -222,7 +222,7 @@ describe("seasonal export building", () => {
     expect(dailyReports[1].report.productSections[0].serviceDate).toBe("2026-12-25");
   });
 
-  it("lists each order's quantity and associated unit weights with the customer name when sums are disabled", () => {
+  it("lists each order's quantity and associated unit weights with its number and customer name when sums are disabled", () => {
     const second = order({
       id: "70000000-0000-4000-8000-000000000008",
       number: "SAZ-008",
@@ -236,8 +236,8 @@ describe("seasonal export building", () => {
     expect(report.productSections[0].rows[0]).toMatchObject({
       product: "Peru · Recheado",
       orderQuantities: [
-        { clientName: "Joana Coração", quantity: "2 un. · 3,2 kg, 3,5 kg" },
-        { clientName: "Manuel Silva", quantity: "1 un. · 4 kg" },
+        { orderNumber: "SAZ-001", clientName: "Joana Coração", quantity: "2 un. · 3,2 kg, 3,5 kg" },
+        { orderNumber: "SAZ-008", clientName: "Manuel Silva", quantity: "1 un. · 4 kg" },
       ],
     });
   });

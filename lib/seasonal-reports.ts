@@ -46,7 +46,7 @@ export type SeasonalProductTotalRow = {
   id: string;
   product: string;
   quantity: string;
-  orderQuantities: { orderId: string; clientName: string; quantity: string }[];
+  orderQuantities: { orderId: string; orderNumber: string; clientName: string; quantity: string }[];
 };
 
 export type SeasonalProductTotalSection = {
@@ -241,7 +241,7 @@ function buildProductSections(orders: Order[], definition: SeasonalReportDefinit
         product: string;
         quantity: number;
         unit: string;
-        orders: Map<string, { clientName: string; quantity: number; unitWeights: number[]; unitWeightLabel: string }>;
+        orders: Map<string, { orderNumber: string; clientName: string; quantity: number; unitWeights: number[]; unitWeightLabel: string }>;
       }>();
       for (const { order, item } of group.lines) {
         const name = productName(item);
@@ -250,6 +250,7 @@ function buildProductSections(orders: Order[], definition: SeasonalReportDefinit
         const total = totals.get(totalKey) ?? { product: name, quantity: 0, unit, orders: new Map() };
         total.quantity += Number(item.quantity);
         const perOrder = total.orders.get(order.id) ?? {
+          orderNumber: order.order_number,
           clientName: order.revision?.customer_name ?? "Dados anonimizados",
           quantity: 0,
           unitWeights: [],
@@ -267,6 +268,7 @@ function buildProductSections(orders: Order[], definition: SeasonalReportDefinit
           quantity: `${formatQuantity(total.quantity)} ${total.unit}`,
           orderQuantities: [...total.orders].map(([orderId, entry]) => ({
             orderId,
+            orderNumber: entry.orderNumber,
             clientName: entry.clientName,
             quantity: formatItemQuantity({
               quantity: entry.quantity,
