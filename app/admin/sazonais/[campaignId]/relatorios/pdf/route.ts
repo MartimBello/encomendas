@@ -32,14 +32,15 @@ export async function POST(request: Request, context: RouteContext<"/admin/sazon
     const suffix = parsed.data.mode === "order_sheets"
       ? "folhas-encomendas"
       : parsed.data.productAggregation === "sum" ? "totais-artigos" : "artigos-por-encomenda";
+    const serviceDateSuffix = parsed.data.serviceDate ? `-${parsed.data.serviceDate}` : "";
 
     if (parsed.data.mode === "product_totals" && parsed.data.separateByDay) {
       const dailyReports = splitSeasonalReportByDay(report);
-      const archive = await renderSeasonalDailyReportsZip(dailyReports, `${campaign.slug}-${suffix}`);
+      const archive = await renderSeasonalDailyReportsZip(dailyReports, `${campaign.slug}-${suffix}${serviceDateSuffix}`);
       return new Response(new Uint8Array(archive), {
         headers: {
           "Content-Type": "application/zip",
-          "Content-Disposition": `attachment; filename="${campaign.slug}-${suffix}-por-dia-${date}.zip"`,
+          "Content-Disposition": `attachment; filename="${campaign.slug}-${suffix}${serviceDateSuffix}-por-dia-${date}.zip"`,
           "Cache-Control": "private, no-store",
         },
       });
@@ -49,7 +50,7 @@ export async function POST(request: Request, context: RouteContext<"/admin/sazon
     return new Response(new Uint8Array(pdf), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${campaign.slug}-${suffix}-${date}.pdf"`,
+        "Content-Disposition": `attachment; filename="${campaign.slug}-${suffix}${serviceDateSuffix}-${date}.pdf"`,
         "Cache-Control": "private, no-store",
       },
     });

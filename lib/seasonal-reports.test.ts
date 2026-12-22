@@ -10,6 +10,7 @@ import {
   defaultSeasonalReportDefinition,
   paginateSeasonalReport,
   seasonalReportDefinitionSchema,
+  seasonalServiceDays,
   splitSeasonalReportByDay,
 } from "@/lib/seasonal-reports";
 
@@ -103,15 +104,16 @@ function order(options: {
 
 describe("seasonal export definition", () => {
   it("has only the two focused export modes", () => {
-    expect(defaultSeasonalReportDefinition()).toEqual({ version: 4, mode: "order_sheets", separateByDay: false, separateByServiceLocation: false, productIds: [], productAggregation: "sum" });
-    expect(defaultSeasonalReportDefinition("product-totals-day")).toEqual({ version: 4, mode: "product_totals", separateByDay: true, separateByServiceLocation: false, productIds: [], productAggregation: "sum" });
+    expect(defaultSeasonalReportDefinition()).toEqual({ version: 5, mode: "order_sheets", serviceDate: null, separateByDay: false, separateByServiceLocation: false, productIds: [], productAggregation: "sum" });
+    expect(defaultSeasonalReportDefinition("product-totals-day")).toEqual({ version: 5, mode: "product_totals", serviceDate: null, separateByDay: true, separateByServiceLocation: false, productIds: [], productAggregation: "sum" });
     expect(seasonalReportDefinitionSchema.safeParse(defaultSeasonalReportDefinition()).success).toBe(true);
   });
 
   it("rejects duplicate products and product options on order sheets", () => {
-    expect(seasonalReportDefinitionSchema.safeParse({ version: 4, mode: "product_totals", separateByDay: false, separateByServiceLocation: false, productIds: [ids.turkey, ids.turkey], productAggregation: "sum" }).success).toBe(false);
-    expect(seasonalReportDefinitionSchema.safeParse({ version: 4, mode: "order_sheets", separateByDay: true, separateByServiceLocation: false, productIds: [], productAggregation: "sum" }).success).toBe(false);
-    expect(seasonalReportDefinitionSchema.safeParse({ version: 4, mode: "order_sheets", separateByDay: false, separateByServiceLocation: true, productIds: [], productAggregation: "sum" }).success).toBe(false);
+    expect(seasonalReportDefinitionSchema.safeParse({ version: 5, mode: "product_totals", serviceDate: null, separateByDay: false, separateByServiceLocation: false, productIds: [ids.turkey, ids.turkey], productAggregation: "sum" }).success).toBe(false);
+    expect(seasonalReportDefinitionSchema.safeParse({ version: 5, mode: "order_sheets", serviceDate: null, separateByDay: true, separateByServiceLocation: false, productIds: [], productAggregation: "sum" }).success).toBe(false);
+    expect(seasonalReportDefinitionSchema.safeParse({ version: 5, mode: "order_sheets", serviceDate: null, separateByDay: false, separateByServiceLocation: true, productIds: [], productAggregation: "sum" }).success).toBe(false);
+    expect(seasonalReportDefinitionSchema.safeParse({ ...defaultSeasonalReportDefinition(), serviceDate: "24/12/2026" }).success).toBe(false);
   });
 });
 
@@ -143,6 +145,35 @@ describe("seasonal export building", () => {
     expect(report.orderSheets[0].items[0]).toMatchObject({ product: "Peru · Recheado", quantity: "2 un.", unitWeights: "3,2 kg · 3,5 kg", totalWeight: "6,7 kg" });
     expect(report.orderSheets[0].estimatedRevenue).toContain("30,00");
     expect(report.revenueSummary).toContain("60,00");
+  });
+
+  it("lists available service days and exports order sheets only for the selected day", () => {
+    const firstDay = order();
+    const secondDay = order({
+      id: "70000000-0000-4000-8000-000000000015",
+      number: "SAZ-015",
+      date: "2026-12-25T12:00:00Z",
+      customerName: "Manuel Silva",
+    });
+    const rejected = order({
+      id: "70000000-0000-4000-8000-000000000016",
+      number: "SAZ-016",
+      date: "2026-12-26T12:00:00Z",
+      status: "rejected",
+    });
+
+    expect(seasonalServiceDays([secondDay, rejected, firstDay])).toEqual([
+      { value: "2026-12-24", label: "24/12/2026" },
+      { value: "2026-12-25", label: "25/12/2026" },
+    ]);
+
+    const report = buildSeasonalReport(campaign, [firstDay, secondDay], {
+      ...defaultSeasonalReportDefinition(),
+      serviceDate: "2026-12-25",
+    });
+    expect(report.orderSheets.map((sheet) => sheet.orderNumber)).toEqual(["SAZ-015"]);
+    expect(report.title).toContain("25/12/2026");
+    expect(report.revenueSummary).toContain("30,00");
   });
 
   it("totals products, optionally separates days, and includes only selected products", () => {

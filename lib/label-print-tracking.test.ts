@@ -64,7 +64,12 @@ function printJob(status: LabelPrintJob["status"], hash: string): LabelPrintJob 
 describe("item-level label print tracking", () => {
   it("keeps an unchanged item printed across order revisions", () => {
     const hash = labelItemContentHash("SAZ-20261221-00170", currentItem);
-    expect(buildLabelItemTracking([acceptedOrder()], [printJob("done", hash)])[0]).toMatchObject({ state: "printed", lastPrintedAt: "2026-12-21T09:00:03Z" });
+    expect(buildLabelItemTracking([acceptedOrder()], [printJob("done", hash)])[0]).toMatchObject({
+      state: "printed",
+      serviceDate: "2026-12-24",
+      serviceDateLabel: "24/12/2026",
+      lastPrintedAt: "2026-12-21T09:00:03Z",
+    });
   });
 
   it("marks an item changed when its label content differs from the completed print", () => {

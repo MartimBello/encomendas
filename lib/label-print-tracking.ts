@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { LabelPrintJob, Order, OrderItem } from "@/lib/domain";
+import { formatDate, pickupSlotParts } from "@/lib/dates";
 import { formatItemQuantity, formatProductName } from "@/lib/utils";
 
 export type LabelItemPrintState = "not_printed" | "pending" | "printed" | "stale";
@@ -10,6 +11,8 @@ export type LabelItemTrackingRow = {
   orderItemId: string;
   orderNumber: string;
   customerName: string;
+  serviceDate: string;
+  serviceDateLabel: string;
   product: string;
   quantity: string;
   state: LabelItemPrintState;
@@ -53,6 +56,7 @@ export function buildLabelItemTracking(orders: Order[], jobs: LabelPrintJob[]): 
     .filter((order) => order.status === "accepted" && order.revision?.id === order.accepted_revision_id)
     .flatMap((order) => (order.revision?.items ?? []).flatMap((item) => {
       if (!item.id || !order.revision) return [];
+      const serviceDate = pickupSlotParts(order.revision.pickup_at).date;
       const key = labelItemKey(item);
       const hash = labelItemContentHash(order.order_number, item);
       const attempts = itemAttempts.filter((attempt) => attempt.item.order_id === order.id && attempt.item.item_key === key);
@@ -76,6 +80,8 @@ export function buildLabelItemTracking(orders: Order[], jobs: LabelPrintJob[]): 
         orderItemId: item.id,
         orderNumber: order.order_number,
         customerName: order.revision.customer_name || "Dados anonimizados",
+        serviceDate,
+        serviceDateLabel: formatDate(`${serviceDate}T12:00:00Z`),
         product: formatProductName(item.product_name, item.variation_name),
         quantity: formatItemQuantity(item),
         state,

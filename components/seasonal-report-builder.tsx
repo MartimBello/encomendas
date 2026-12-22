@@ -10,13 +10,15 @@ import {
   type SeasonalReportDefinition,
   type SeasonalReportMode,
   type SeasonalReportPreview,
+  type SeasonalServiceDay,
 } from "@/lib/seasonal-reports";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { EmptyState } from "@/components/empty-state";
@@ -25,7 +27,7 @@ type ProductOption = { id: string; name: string };
 
 function OrderSheetPreview({ report }: { report: SeasonalReportPreview }) {
   const sheet = report.orderSheets[0];
-  if (!sheet) return <EmptyState title="Sem encomendas aceites" description="Ainda não existem encomendas aceites para exportar nesta campanha." icon={FileText} />;
+  if (!sheet) return <EmptyState title="Sem encomendas aceites" description="Não existem encomendas aceites para os critérios selecionados." icon={FileText} />;
 
   return <div className="flex flex-col gap-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -83,12 +85,14 @@ function ReportPreview({ report, loading, onPage }: { report: SeasonalReportPrev
   </Card>;
 }
 
-export function SeasonalReportBuilder({ campaignId, initialPreset, products }: {
+export function SeasonalReportBuilder({ campaignId, initialPreset, products, serviceDays }: {
   campaignId: string;
   initialPreset?: string;
   products: ProductOption[];
+  serviceDays: SeasonalServiceDay[];
 }) {
   const productFieldId = useId();
+  const serviceDayFieldId = useId();
   const [definition, setDefinition] = useState<SeasonalReportDefinition>(() => defaultSeasonalReportDefinition(initialPreset));
   const [page, setPage] = useState(1);
   const [preview, setPreview] = useState<SeasonalReportPreview | null>(null);
@@ -180,7 +184,17 @@ export function SeasonalReportBuilder({ campaignId, initialPreset, products }: {
       <CardContent className="flex flex-col gap-6">
         <FieldSet><FieldLegend>Tipo de PDF</FieldLegend><ToggleGroup type="single" value={definition.mode} onValueChange={(value) => value && changeMode(value as SeasonalReportMode)} variant="outline" className="grid w-full grid-cols-2"><ToggleGroupItem value="order_sheets">Encomendas</ToggleGroupItem><ToggleGroupItem value="product_totals">Artigos</ToggleGroupItem></ToggleGroup></FieldSet>
 
-        {definition.mode === "order_sheets" ? <Alert><FileText /><AlertTitle>Uma folha por encomenda</AlertTitle><AlertDescription>Cada folha inclui artigos e quantidades, data e hora, nome e telefone do cliente e, nas entregas, a morada.</AlertDescription></Alert> : <FieldGroup>
+        {definition.mode === "order_sheets" ? <FieldGroup>
+          <Field>
+            <FieldLabel htmlFor={serviceDayFieldId}>Dia a exportar</FieldLabel>
+            <NativeSelect id={serviceDayFieldId} value={definition.serviceDate ?? ""} onChange={(event) => changeDefinition((current) => ({ ...current, serviceDate: event.target.value || null }))}>
+              <NativeSelectOption value="">Todos os dias</NativeSelectOption>
+              {serviceDays.map((day) => <NativeSelectOption key={day.value} value={day.value}>{day.label}</NativeSelectOption>)}
+            </NativeSelect>
+            <FieldDescription>O PDF inclui apenas as encomendas do dia selecionado.</FieldDescription>
+          </Field>
+          <Alert><FileText /><AlertTitle>Uma folha por encomenda</AlertTitle><AlertDescription>Cada folha inclui artigos e quantidades, data e hora, nome e telefone do cliente e, nas entregas, a morada.</AlertDescription></Alert>
+        </FieldGroup> : <FieldGroup>
           <FieldSet><FieldLegend>Apresentação das quantidades</FieldLegend><ToggleGroup type="single" value={definition.productAggregation} onValueChange={(value) => value && changeDefinition((current) => ({ ...current, productAggregation: value as "sum" | "order_list" }))} variant="outline" className="grid w-full grid-cols-2"><ToggleGroupItem value="sum">Somar</ToggleGroupItem><ToggleGroupItem value="order_list">Listar</ToggleGroupItem></ToggleGroup></FieldSet>
           <Field orientation="horizontal"><Checkbox id="separate-by-day" checked={definition.separateByDay} onCheckedChange={(checked) => changeDefinition((current) => ({ ...current, separateByDay: checked === true }))} /><div><FieldLabel htmlFor="separate-by-day" className="font-normal">Separar os totais por dia</FieldLabel>{definition.separateByDay && <p className="text-xs text-muted-foreground">O download inclui um ficheiro PDF por dia num ficheiro ZIP.</p>}</div></Field>
           <Field orientation="horizontal"><Checkbox id="separate-by-service-location" checked={definition.separateByServiceLocation} onCheckedChange={(checked) => changeDefinition((current) => ({ ...current, separateByServiceLocation: checked === true }))} /><FieldLabel htmlFor="separate-by-service-location" className="font-normal">Separar por loja de levantamento ou entrega</FieldLabel></Field>
