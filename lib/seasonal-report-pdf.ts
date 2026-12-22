@@ -176,7 +176,7 @@ function productRow(doc: PDFKit.PDFDocument, report: SeasonalReportView, row: Se
   const width = doc.page.width - margin * 2;
   const productWidth = width * 0.52;
   const summed = report.productAggregation === "sum";
-  const detail = summed ? row.quantity : row.orderQuantities.map((entry) => `${entry.clientName} - ${entry.quantity}`).join("\n");
+  const detail = summed ? row.quantity : row.orderQuantities.map((entry) => `${entry.orderNumber} · ${entry.clientName} - ${entry.quantity}`).join("\n");
   doc.font("Noto").fontSize(9);
   const height = Math.max(28, Math.min(150, Math.max(
     doc.heightOfString(printable(row.product), { width: productWidth - 12 }),

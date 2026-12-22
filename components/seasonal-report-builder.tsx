@@ -60,7 +60,7 @@ function ProductTotalsPreview({ report }: { report: SeasonalReportPreview }) {
       {section.title && <h3 className="rounded-xl bg-muted px-3 py-2 text-sm font-semibold">{section.title}{section.continued ? " (continuação)" : ""}</h3>}
       <div className="overflow-hidden rounded-xl border">
         <Table><TableHeader><TableRow><TableHead>Artigo</TableHead><TableHead className={summed ? "text-right" : undefined}>{summed ? "Quantidade total" : "Quantidades por encomenda"}</TableHead></TableRow></TableHeader>
-          <TableBody>{section.rows.map((row) => <TableRow key={row.id}><TableCell className="align-top">{row.product}</TableCell><TableCell className={summed ? "text-right" : undefined}>{summed ? row.quantity : <ul className="flex flex-col gap-1">{row.orderQuantities.map((entry) => <li key={entry.orderId}><span className="font-medium">{entry.clientName}</span> · {entry.quantity}</li>)}</ul>}</TableCell></TableRow>)}</TableBody>
+          <TableBody>{section.rows.map((row) => <TableRow key={row.id}><TableCell className="align-top">{row.product}</TableCell><TableCell className={summed ? "text-right" : undefined}>{summed ? row.quantity : <ul className="flex flex-col gap-1">{row.orderQuantities.map((entry) => <li key={entry.orderId}><span className="font-medium">{entry.orderNumber} · {entry.clientName}</span> · {entry.quantity}</li>)}</ul>}</TableCell></TableRow>)}</TableBody>
         </Table>
       </div>
     </section>)}
