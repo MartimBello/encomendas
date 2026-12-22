@@ -22,6 +22,14 @@ export function getProductUnitPriceCents(
   return variationPrice ?? product.unit_price_cents;
 }
 
+export function getProductBarcodeCode(
+  product: { barcode_product_code: string | null; variation_barcode_codes?: Record<string, string> },
+  variation = "",
+) {
+  const variationCode = variation ? product.variation_barcode_codes?.[variation] : undefined;
+  return variationCode ?? product.barcode_product_code;
+}
+
 export function estimateLineTotalCents(
   product: { unit_price_cents: number | null; variation_prices?: Record<string, number>; quantity_mode: ProductQuantityMode },
   quantity: number,
@@ -40,6 +48,13 @@ export function formatVariationPricing(product: { variations: string[]; variatio
   return product.variations.map((variation) => {
     const price = product.variation_prices?.[variation];
     return price === undefined ? variation : `${variation} = ${(price / 100).toFixed(2).replace(".", ",")}`;
+  }).join("\n");
+}
+
+export function formatVariationBarcodeCodes(product: { variations: string[]; variation_barcode_codes?: Record<string, string> }) {
+  return product.variations.flatMap((variation) => {
+    const code = product.variation_barcode_codes?.[variation];
+    return code ? [`${variation} = ${code}`] : [];
   }).join("\n");
 }
 

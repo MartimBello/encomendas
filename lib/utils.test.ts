@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OrderItem } from "@/lib/domain";
-import { estimateLineTotalCents, getProductUnitPriceCents, orderRevenueEstimate } from "@/lib/utils";
+import { estimateLineTotalCents, formatVariationBarcodeCodes, getProductBarcodeCode, getProductUnitPriceCents, orderRevenueEstimate } from "@/lib/utils";
 
 describe("revenue estimates", () => {
   it("uses quantity for standard and selection products", () => {
@@ -17,6 +17,17 @@ describe("revenue estimates", () => {
     expect(getProductUnitPriceCents(product, "Grande")).toBe(650);
     expect(getProductUnitPriceCents(product, "Pequeno")).toBe(450);
     expect(estimateLineTotalCents(product, 2, [], "Grande")).toBe(1300);
+  });
+
+  it("uses and formats a variation barcode before the product fallback code", () => {
+    const product = {
+      barcode_product_code: "100",
+      variation_barcode_codes: { Grande: "102", Pequeno: "101" },
+      variations: ["Pequeno", "Grande", "Sem código"],
+    };
+    expect(getProductBarcodeCode(product, "Grande")).toBe("102");
+    expect(getProductBarcodeCode(product, "Sem código")).toBe("100");
+    expect(formatVariationBarcodeCodes(product)).toBe("Pequeno = 101\nGrande = 102");
   });
 
   it("keeps missing prices distinguishable and marks mixed orders as partial", () => {

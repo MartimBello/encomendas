@@ -51,6 +51,7 @@ export interface Product {
   quantity_mode: ProductQuantityMode;
   unit_weight_label: string;
   unit_price_cents: number | null;
+  variation_barcode_codes: Record<string, string>;
   variation_prices: Record<string, number>;
   variations: string[];
   requires_note: boolean;
@@ -110,6 +111,7 @@ export interface SeasonalProduct {
   quantity_mode: ProductQuantityMode;
   unit_weight_label: string;
   unit_price_cents: number | null;
+  variation_barcode_codes: Record<string, string>;
   variation_prices: Record<string, number>;
   variations: string[];
   stock_limit: number | null;
@@ -135,7 +137,7 @@ export interface OrderItem {
   id?: string;
   product_id: string | null;
   seasonal_product_id?: string | null;
-  /** Current three-digit menu code used to build variable-weight EAN-13 labels. */
+  /** Snapshotted three-digit product or variation code used to build variable-weight EAN-13 labels. */
   barcode_product_code?: string | null;
   product_name?: string;
   variation_name?: string;

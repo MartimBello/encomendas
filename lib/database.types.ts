@@ -333,14 +333,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "active": boolean,"barcode_product_code": string | null,"category_id": string,"created_at": string,"description": string,"id": string,"minimum_quantity": number,"name": string,"position": number,"quantity_mode": Database["public"]['Enums']["product_quantity_mode"],"quantity_step": number,"requires_note": boolean,"unit_label": string,"unit_price_cents": number | null,"unit_weight_label": string,"updated_at": string,"variation_prices": NonNullable<Json>,"variations": (string)[]
+                    "active": boolean,"barcode_product_code": string | null,"category_id": string,"created_at": string,"description": string,"id": string,"minimum_quantity": number,"name": string,"position": number,"quantity_mode": Database["public"]['Enums']["product_quantity_mode"],"quantity_step": number,"requires_note": boolean,"unit_label": string,"unit_price_cents": number | null,"unit_weight_label": string,"updated_at": string,"variation_barcode_codes": NonNullable<Json>,"variation_prices": NonNullable<Json>,"variations": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"barcode_product_code"?: string | null,"category_id": string,"created_at"?: string,"description"?: string,"id"?: string,"minimum_quantity"?: number,"name": string,"position"?: number,"quantity_mode"?: Database["public"]['Enums']["product_quantity_mode"],"quantity_step"?: number,"requires_note"?: boolean,"unit_label"?: string,"unit_price_cents"?: number | null,"unit_weight_label"?: string,"updated_at"?: string,"variation_prices"?: NonNullable<Json>,"variations"?: (string)[]
+                    "active"?: boolean,"barcode_product_code"?: string | null,"category_id": string,"created_at"?: string,"description"?: string,"id"?: string,"minimum_quantity"?: number,"name": string,"position"?: number,"quantity_mode"?: Database["public"]['Enums']["product_quantity_mode"],"quantity_step"?: number,"requires_note"?: boolean,"unit_label"?: string,"unit_price_cents"?: number | null,"unit_weight_label"?: string,"updated_at"?: string,"variation_barcode_codes"?: NonNullable<Json>,"variation_prices"?: NonNullable<Json>,"variations"?: (string)[]
                   }
                   Update: {
-                    "active"?: boolean,"barcode_product_code"?: string | null,"category_id"?: string,"created_at"?: string,"description"?: string,"id"?: string,"minimum_quantity"?: number,"name"?: string,"position"?: number,"quantity_mode"?: Database["public"]['Enums']["product_quantity_mode"],"quantity_step"?: number,"requires_note"?: boolean,"unit_label"?: string,"unit_price_cents"?: number | null,"unit_weight_label"?: string,"updated_at"?: string,"variation_prices"?: NonNullable<Json>,"variations"?: (string)[]
+                    "active"?: boolean,"barcode_product_code"?: string | null,"category_id"?: string,"created_at"?: string,"description"?: string,"id"?: string,"minimum_quantity"?: number,"name"?: string,"position"?: number,"quantity_mode"?: Database["public"]['Enums']["product_quantity_mode"],"quantity_step"?: number,"requires_note"?: boolean,"unit_label"?: string,"unit_price_cents"?: number | null,"unit_weight_label"?: string,"updated_at"?: string,"variation_barcode_codes"?: NonNullable<Json>,"variation_prices"?: NonNullable<Json>,"variations"?: (string)[]
                   }
                   Relationships: [
                     {
@@ -427,14 +427,14 @@ isOneToOne: false
                   ]
                 },"seasonal_products": {
                   Row: {
-                    "active": boolean,"barcode_product_code": string | null,"campaign_id": string,"category_id": string | null,"created_at": string,"description": string,"id": string,"minimum_quantity": number,"name": string,"position": number,"quantity_mode": Database["public"]['Enums']["product_quantity_mode"],"quantity_step": number,"requires_note": boolean,"stock_limit": number | null,"unit_label": string,"unit_price_cents": number | null,"unit_weight_label": string,"updated_at": string,"variation_prices": NonNullable<Json>,"variations": (string)[]
+                    "active": boolean,"barcode_product_code": string | null,"campaign_id": string,"category_id": string | null,"created_at": string,"description": string,"id": string,"minimum_quantity": number,"name": string,"position": number,"quantity_mode": Database["public"]['Enums']["product_quantity_mode"],"quantity_step": number,"requires_note": boolean,"stock_limit": number | null,"unit_label": string,"unit_price_cents": number | null,"unit_weight_label": string,"updated_at": string,"variation_barcode_codes": NonNullable<Json>,"variation_prices": NonNullable<Json>,"variations": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"barcode_product_code"?: string | null,"campaign_id": string,"category_id"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"minimum_quantity"?: number,"name": string,"position"?: number,"quantity_mode"?: Database["public"]['Enums']["product_quantity_mode"],"quantity_step"?: number,"requires_note"?: boolean,"stock_limit"?: number | null,"unit_label"?: string,"unit_price_cents"?: number | null,"unit_weight_label"?: string,"updated_at"?: string,"variation_prices"?: NonNullable<Json>,"variations"?: (string)[]
+                    "active"?: boolean,"barcode_product_code"?: string | null,"campaign_id": string,"category_id"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"minimum_quantity"?: number,"name": string,"position"?: number,"quantity_mode"?: Database["public"]['Enums']["product_quantity_mode"],"quantity_step"?: number,"requires_note"?: boolean,"stock_limit"?: number | null,"unit_label"?: string,"unit_price_cents"?: number | null,"unit_weight_label"?: string,"updated_at"?: string,"variation_barcode_codes"?: NonNullable<Json>,"variation_prices"?: NonNullable<Json>,"variations"?: (string)[]
                   }
                   Update: {
-                    "active"?: boolean,"barcode_product_code"?: string | null,"campaign_id"?: string,"category_id"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"minimum_quantity"?: number,"name"?: string,"position"?: number,"quantity_mode"?: Database["public"]['Enums']["product_quantity_mode"],"quantity_step"?: number,"requires_note"?: boolean,"stock_limit"?: number | null,"unit_label"?: string,"unit_price_cents"?: number | null,"unit_weight_label"?: string,"updated_at"?: string,"variation_prices"?: NonNullable<Json>,"variations"?: (string)[]
+                    "active"?: boolean,"barcode_product_code"?: string | null,"campaign_id"?: string,"category_id"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"minimum_quantity"?: number,"name"?: string,"position"?: number,"quantity_mode"?: Database["public"]['Enums']["product_quantity_mode"],"quantity_step"?: number,"requires_note"?: boolean,"stock_limit"?: number | null,"unit_label"?: string,"unit_price_cents"?: number | null,"unit_weight_label"?: string,"updated_at"?: string,"variation_barcode_codes"?: NonNullable<Json>,"variation_prices"?: NonNullable<Json>,"variations"?: (string)[]
                   }
                   Relationships: [
                     {
@@ -720,6 +720,9 @@ isOneToOne: false
                            },
 "submit_seasonal_order_revision":
 { Args: { "p_customer_email": string,"p_customer_name": string,"p_customer_nif"?: string,"p_customer_phone": string,"p_delivery_address": string | null,"p_fulfillment_type": string,"p_general_notes": string,"p_items": Json,"p_order_id": string,"p_pickup_at": string,"p_pickup_slot_id": string }; Returns: number
+                           },
+"valid_variation_barcode_codes":
+{ Args: { "p_codes": Json,"p_variations": (string)[] }; Returns: boolean
                            },
 "valid_variation_prices":
 { Args: { "p_prices": Json,"p_variations": (string)[] }; Returns: boolean
