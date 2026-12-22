@@ -15,6 +15,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { EmptyState } from "@/components/empty-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -43,30 +45,38 @@ function ReprintJobButton({ job }: { job: LabelPrintJob }) {
 
 export function SeasonalLabelManager({ campaignId, rows, jobs }: { campaignId: string; rows: LabelItemTrackingRow[]; jobs: LabelPrintJob[] }) {
   const router = useRouter();
+  const [serviceDate, setServiceDate] = useState("");
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [printing, startPrinting] = useTransition();
   const [refreshing, startRefreshing] = useTransition();
-  const selectedRows = rows.filter((row) => selected.has(row.orderItemId));
+  const dayOptions = useMemo(() => [...new Map(rows.map((row) => [row.serviceDate, { value: row.serviceDate, label: row.serviceDateLabel }])).values()].sort((left, right) => left.value.localeCompare(right.value)), [rows]);
+  const visibleRows = useMemo(() => serviceDate ? rows.filter((row) => row.serviceDate === serviceDate) : rows, [rows, serviceDate]);
+  const selectedRows = visibleRows.filter((row) => selected.has(row.orderItemId));
   const selectedLabelCount = useMemo(() => {
     const byOrder = new Map<string, number>();
     for (const row of selectedRows) byOrder.set(row.orderId, (byOrder.get(row.orderId) ?? 0) + 1);
     return [...byOrder.values()].reduce((total, count) => total + Math.ceil(count / 3), 0);
   }, [selectedRows]);
   const totals = useMemo(() => ({
-    notPrinted: rows.filter((row) => row.state === "not_printed").length,
-    pending: rows.filter((row) => row.state === "pending").length,
-    printed: rows.filter((row) => row.state === "printed").length,
-    stale: rows.filter((row) => row.state === "stale").length,
-  }), [rows]);
+    notPrinted: visibleRows.filter((row) => row.state === "not_printed").length,
+    pending: visibleRows.filter((row) => row.state === "pending").length,
+    printed: visibleRows.filter((row) => row.state === "printed").length,
+    stale: visibleRows.filter((row) => row.state === "stale").length,
+  }), [visibleRows]);
   const orderGroups = useMemo(() => {
-    const groups = new Map<string, { orderId: string; orderNumber: string; customerName: string; rows: LabelItemTrackingRow[] }>();
-    for (const row of rows) {
+    const groups = new Map<string, { orderId: string; orderNumber: string; customerName: string; serviceDateLabel: string; rows: LabelItemTrackingRow[] }>();
+    for (const row of visibleRows) {
       const current = groups.get(row.orderId);
       if (current) current.rows.push(row);
-      else groups.set(row.orderId, { orderId: row.orderId, orderNumber: row.orderNumber, customerName: row.customerName, rows: [row] });
+      else groups.set(row.orderId, { orderId: row.orderId, orderNumber: row.orderNumber, customerName: row.customerName, serviceDateLabel: row.serviceDateLabel, rows: [row] });
     }
     return [...groups.values()];
-  }, [rows]);
+  }, [visibleRows]);
+
+  function changeServiceDate(nextDate: string) {
+    setServiceDate(nextDate);
+    setSelected(new Set());
+  }
 
   function selectRows(nextRows: LabelItemTrackingRow[]) {
     setSelected(new Set(nextRows.map((row) => row.orderItemId)));
@@ -115,6 +125,15 @@ export function SeasonalLabelManager({ campaignId, rows, jobs }: { campaignId: s
       <Button type="button" variant="outline" disabled={refreshing} onClick={refreshQueue}>{refreshing ? <LoaderCircle data-icon="inline-start" className="animate-spin" /> : <RefreshCw data-icon="inline-start" />}Atualizar estados</Button>
     </div>
 
+    <Field className="max-w-sm">
+      <FieldLabel htmlFor="label-service-date">Dia a imprimir</FieldLabel>
+      <NativeSelect id="label-service-date" value={serviceDate} onChange={(event) => changeServiceDate(event.target.value)}>
+        <NativeSelectOption value="">Todos os dias</NativeSelectOption>
+        {dayOptions.map((day) => <NativeSelectOption key={day.value} value={day.value}>{day.label}</NativeSelectOption>)}
+      </NativeSelect>
+      <FieldDescription>A lista, as contagens e a seleção em massa ficam limitadas ao dia escolhido.</FieldDescription>
+    </Field>
+
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <Card><CardHeader className="flex-row items-center justify-between gap-3 pb-2"><CardTitle className="text-sm">Por imprimir</CardTitle><Tags className="text-muted-foreground" /></CardHeader><CardContent><p className="text-2xl font-semibold">{totals.notPrinted}</p></CardContent></Card>
       <Card><CardHeader className="flex-row items-center justify-between gap-3 pb-2"><CardTitle className="text-sm">Stale</CardTitle><AlertTriangle className="text-muted-foreground" /></CardHeader><CardContent><p className="text-2xl font-semibold">{totals.stale}</p></CardContent></Card>
@@ -128,7 +147,7 @@ export function SeasonalLabelManager({ campaignId, rows, jobs }: { campaignId: s
       <CardHeader><CardTitle>Etiquetas por encomenda</CardTitle><CardDescription>Cada encomenda apresenta os respetivos artigos. Cada artigo cujo conteúdo da etiqueta mudou fica marcado individualmente como stale.</CardDescription></CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 p-3">
-          <div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={() => selectRows(rows.filter((row) => row.state === "not_printed" || row.state === "stale"))}>Selecionar por imprimir/stale</Button><Button type="button" size="sm" variant="ghost" onClick={() => selectRows(rows)}>Selecionar todas</Button><Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())} disabled={!selected.size}>Limpar seleção</Button></div>
+          <div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={() => selectRows(visibleRows.filter((row) => row.state === "not_printed" || row.state === "stale"))}>Selecionar por imprimir/stale</Button><Button type="button" size="sm" variant="ghost" onClick={() => selectRows(visibleRows)}>Selecionar todas</Button><Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())} disabled={!selected.size}>Limpar seleção</Button></div>
           <AlertDialog>
             <AlertDialogTrigger asChild><Button type="button" disabled={!selectedRows.length || printing}>{printing ? <LoaderCircle data-icon="inline-start" className="animate-spin" /> : <Printer data-icon="inline-start" />}Imprimir {selectedRows.length} artigo{selectedRows.length === 1 ? "" : "s"}</Button></AlertDialogTrigger>
             <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Enviar etiquetas para impressão?</AlertDialogTitle><AlertDialogDescription>{selectedRows.length} artigo{selectedRows.length === 1 ? "" : "s"} de {new Set(selectedRows.map((row) => row.orderId)).size} encomenda{new Set(selectedRows.map((row) => row.orderId)).size === 1 ? "" : "s"} corresponde{selectedRows.length === 1 ? "" : "m"} a {selectedLabelCount} etiqueta{selectedLabelCount === 1 ? "" : "s"} física{selectedLabelCount === 1 ? "" : "s"}. O trabalho ficará registado no histórico.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={printSelected}>Imprimir agora</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
@@ -141,12 +160,12 @@ export function SeasonalLabelManager({ campaignId, rows, jobs }: { campaignId: s
           const notPrintedCount = group.rows.filter((row) => row.state === "not_printed").length;
           return <Card key={group.orderId} className="shadow-none">
             <CardHeader className="flex-row items-start justify-between gap-4">
-              <div className="flex items-start gap-3"><Checkbox aria-label={`Selecionar todos os artigos da encomenda ${group.orderNumber}`} checked={allOrderItemsSelected ? true : someOrderItemsSelected ? "indeterminate" : false} onCheckedChange={(checked) => toggleOrder(group.rows, checked === true)} /><div><CardTitle className="font-mono text-base">{group.orderNumber}</CardTitle><CardDescription>{group.customerName} · {group.rows.length} artigo{group.rows.length === 1 ? "" : "s"} · {Math.ceil(group.rows.length / 3)} etiqueta{Math.ceil(group.rows.length / 3) === 1 ? "" : "s"}</CardDescription></div></div>
+              <div className="flex items-start gap-3"><Checkbox aria-label={`Selecionar todos os artigos da encomenda ${group.orderNumber}`} checked={allOrderItemsSelected ? true : someOrderItemsSelected ? "indeterminate" : false} onCheckedChange={(checked) => toggleOrder(group.rows, checked === true)} /><div><CardTitle className="font-mono text-base">{group.orderNumber}</CardTitle><CardDescription>{group.customerName} · {group.serviceDateLabel} · {group.rows.length} artigo{group.rows.length === 1 ? "" : "s"} · {Math.ceil(group.rows.length / 3)} etiqueta{Math.ceil(group.rows.length / 3) === 1 ? "" : "s"}</CardDescription></div></div>
               <div className="flex flex-wrap justify-end gap-2">{staleCount > 0 && <Badge variant="info">{staleCount} stale</Badge>}{notPrintedCount > 0 && <Badge variant="outline">{notPrintedCount} por imprimir</Badge>}</div>
             </CardHeader>
             <CardContent className="p-0"><div className="overflow-x-auto"><Table><TableHeader><TableRow><TableHead><span className="sr-only">Selecionar</span></TableHead><TableHead>Artigo</TableHead><TableHead>Quantidade</TableHead><TableHead>Estado</TableHead><TableHead>Última impressão</TableHead></TableRow></TableHeader><TableBody>{group.rows.map((row) => <TableRow key={row.orderItemId}><TableCell><Checkbox aria-label={`Selecionar ${row.product} da encomenda ${row.orderNumber}`} checked={selected.has(row.orderItemId)} onCheckedChange={(checked) => toggleRow(row.orderItemId, checked === true)} /></TableCell><TableCell className="font-medium">{row.product}</TableCell><TableCell>{row.quantity}</TableCell><TableCell><Badge variant={itemState[row.state].variant}>{itemState[row.state].label}</Badge></TableCell><TableCell>{row.lastPrintedAt ? formatDateTime(row.lastPrintedAt) : "—"}</TableCell></TableRow>)}</TableBody></Table></div></CardContent>
           </Card>;
-        })}</div> : <EmptyState title="Sem etiquetas" description="Ainda não existem artigos em encomendas aceites nesta campanha." icon={Tags} />}
+        })}</div> : <EmptyState title="Sem etiquetas" description={serviceDate ? "Não existem artigos em encomendas aceites para este dia." : "Ainda não existem artigos em encomendas aceites nesta campanha."} icon={Tags} />}
       </CardContent>
     </Card>
 

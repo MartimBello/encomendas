@@ -4,6 +4,7 @@ import { ArrowLeft, Ban, CircleCheck, Euro, FileText, Pencil, ShoppingBasket, Ta
 import { z } from "zod";
 import { getLabelPrintJobs, getSeasonalCampaign, getSeasonalExportOrders } from "@/lib/data";
 import { buildLabelItemTracking, campaignLabelPrintJobs } from "@/lib/label-print-tracking";
+import { seasonalServiceDays } from "@/lib/seasonal-reports";
 import { formatCurrency, orderRevenueEstimate } from "@/lib/utils";
 import { PageHeader } from "@/components/page-header";
 import { SeasonalLabelManager } from "@/components/seasonal-label-manager";
@@ -25,6 +26,7 @@ export default async function SeasonalReportsPage({ params, searchParams }: Page
   const revenue = orderRevenueEstimate(accepted.flatMap((order) => order.revision?.items ?? []));
   const printJobs = campaignLabelPrintJobs(orders, allPrintJobs);
   const labelItems = buildLabelItemTracking(orders, printJobs);
+  const serviceDays = seasonalServiceDays(orders);
 
   return <>
     <PageHeader title={`Gestão de campanha · ${campaign.name}`} description="Acompanhe as etiquetas e gere os relatórios operacionais da campanha." actions={<div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link href="/admin/sazonais"><ArrowLeft data-icon="inline-start" />Campanhas</Link></Button><Button asChild variant="outline"><Link href={`/admin/sazonais/${campaign.id}`}><Pencil data-icon="inline-start" />Editar campanha</Link></Button></div>} />
@@ -47,6 +49,7 @@ export default async function SeasonalReportsPage({ params, searchParams }: Page
           campaignId={campaign.id}
           initialPreset={preset}
           products={(campaign.products ?? []).map((product) => ({ id: product.id, name: product.name })).sort((a, b) => a.name.localeCompare(b.name, "pt"))}
+          serviceDays={serviceDays}
         />
       </TabsContent>
     </Tabs>

@@ -8,8 +8,9 @@ export type SeasonalReportMode = (typeof reportModes)[number];
 export type SeasonalProductAggregation = "sum" | "order_list";
 
 export type SeasonalReportDefinition = {
-  version: 4;
+  version: 5;
   mode: SeasonalReportMode;
+  serviceDate: string | null;
   separateByDay: boolean;
   separateByServiceLocation: boolean;
   productIds: string[];
@@ -80,9 +81,15 @@ export type SeasonalReportPreview = SeasonalReportView & {
   pageCount: number;
 };
 
+export type SeasonalServiceDay = {
+  value: string;
+  label: string;
+};
+
 export const seasonalReportDefinitionSchema = z.object({
-  version: z.literal(4),
+  version: z.literal(5),
   mode: z.enum(reportModes),
+  serviceDate: z.iso.date().nullable(),
   separateByDay: z.boolean(),
   separateByServiceLocation: z.boolean(),
   productIds: z.array(z.uuid()),
@@ -92,7 +99,7 @@ export const seasonalReportDefinitionSchema = z.object({
     context.addIssue({ code: "custom", path: ["productIds"], message: "Os artigos não podem repetir-se." });
   }
   if (definition.mode === "order_sheets" && (definition.separateByDay || definition.separateByServiceLocation || definition.productIds.length || definition.productAggregation !== "sum")) {
-    context.addIssue({ code: "custom", message: "As opções de artigo, dia e local de serviço aplicam-se apenas aos totais por artigo." });
+    context.addIssue({ code: "custom", message: "As opções de artigos, separação por dia e local de serviço aplicam-se apenas aos totais por artigo." });
   }
 });
 
@@ -104,8 +111,9 @@ export const seasonalReportPreviewRequestSchema = z.object({
 export function defaultSeasonalReportDefinition(preset?: string): SeasonalReportDefinition {
   const totals = preset === "product-totals" || preset === "product-totals-day";
   return {
-    version: 4,
+    version: 5,
     mode: totals ? "product_totals" : "order_sheets",
+    serviceDate: null,
     separateByDay: preset === "product-totals-day",
     separateByServiceLocation: false,
     productIds: [],
@@ -154,6 +162,13 @@ function acceptedOrders(orders: Order[]) {
       const byService = left.revision!.pickup_at.localeCompare(right.revision!.pickup_at);
       return byService || left.order_number.localeCompare(right.order_number, "pt", { numeric: true });
     });
+}
+
+export function seasonalServiceDays(orders: Order[]): SeasonalServiceDay[] {
+  const dates = new Set(acceptedOrders(orders).map((order) => pickupSlotParts(order.revision!.pickup_at).date));
+  return [...dates]
+    .sort()
+    .map((value) => ({ value, label: formatDate(`${value}T12:00:00Z`) }));
 }
 
 function buildOrderSheets(orders: Order[]): SeasonalOrderSheet[] {
@@ -281,7 +296,9 @@ export function buildSeasonalReport(
   generatedAt = new Date().toISOString(),
 ): SeasonalReportView {
   const parsed = seasonalReportDefinitionSchema.parse(definition);
-  const accepted = acceptedOrders(orders);
+  const accepted = acceptedOrders(orders).filter((order) => (
+    !parsed.serviceDate || pickupSlotParts(order.revision!.pickup_at).date === parsed.serviceDate
+  ));
   const orderSheets = parsed.mode === "order_sheets" ? buildOrderSheets(accepted) : [];
   const productSections = parsed.mode === "product_totals" ? buildProductSections(accepted, parsed) : [];
   const rowCount = parsed.mode === "order_sheets"
@@ -294,13 +311,14 @@ export function buildSeasonalReport(
     || Boolean(item.seasonal_product_id && selectedProducts.has(item.seasonal_product_id))
   ));
   const revenue = orderRevenueEstimate(revenueItems);
+  const serviceDateLabel = parsed.serviceDate ? formatDate(`${parsed.serviceDate}T12:00:00Z`) : null;
 
   return {
     mode: parsed.mode,
     productAggregation: parsed.productAggregation,
-    title: parsed.mode === "order_sheets"
+    title: `${parsed.mode === "order_sheets"
       ? `Folhas de encomenda - ${campaign.name}`
-      : `${parsed.productAggregation === "sum" ? "Totais por artigo" : "Artigos por encomenda"} - ${campaign.name}`,
+      : `${parsed.productAggregation === "sum" ? "Totais por artigo" : "Artigos por encomenda"} - ${campaign.name}`}${serviceDateLabel ? ` · ${serviceDateLabel}` : ""}`,
     campaignName: campaign.name,
     generatedAt,
     summary: parsed.mode === "order_sheets"
