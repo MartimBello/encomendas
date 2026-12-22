@@ -4,6 +4,9 @@ import { formatItemQuantity, formatProductName } from "@/lib/utils";
 const LABEL_WIDTH_MM = 60;
 const LABEL_LENGTH_MM = 140;
 const ITEMS_PER_LABEL = 3;
+const BARCODE_TOP_OFFSET_MM = 30;
+const BARCODE_HEIGHT_MM = 8.5;
+export const DEFAULT_LABEL_PRINTER_DPI = 300;
 
 export class LabelGenerationError extends Error {
   constructor(message: string) {
@@ -91,15 +94,15 @@ function labelSection(orderNumber: string, item: OrderItem, index: number, dpi: 
     `^FO${dots(3, dpi)},${dots(sectionTop + 1.5, dpi)}^A0N,${dots(8, dpi)},${dots(7.2, dpi)}^FD${zplText(labelOrderReference(orderNumber), 12)}^FS`,
     `^FO${dots(3, dpi)},${dots(sectionTop + 11, dpi)}^A0N,${dots(5, dpi)},${dots(3.6, dpi)}^FB${contentWidth},2,${dots(0.5, dpi)},L,0^FD${product}^FS`,
     `^FO${dots(3, dpi)},${dots(sectionTop + 23, dpi)}^A0N,${dots(5, dpi)},${dots(4, dpi)}^FD${quantity}^FS`,
-    `^BY${moduleWidth},2,${dots(8.5, dpi)}`,
-    `^FO${dots(barcodeLeft, dpi)},${dots(sectionTop + 32, dpi)}^BEN,${dots(8.5, dpi)},Y,N^FD${barcode.data}^FS`,
+    `^BY${moduleWidth},2,${dots(BARCODE_HEIGHT_MM, dpi)}`,
+    `^FO${dots(barcodeLeft, dpi)},${dots(sectionTop + BARCODE_TOP_OFFSET_MM, dpi)}^BEN,${dots(BARCODE_HEIGHT_MM, dpi)},Y,N^FD${barcode.data}^FS`,
     ...(index < ITEMS_PER_LABEL - 1
       ? [`^FO${dots(2, dpi)},${dots(sectionTop + LABEL_LENGTH_MM / ITEMS_PER_LABEL, dpi)}^GB${dots(56, dpi)},1,1^FS`]
       : []),
   ].join("\n");
 }
 
-export function generateOrderLabelsZpl(order: Pick<Order, "order_number" | "revision">, dpi = 203) {
+export function generateOrderLabelsZpl(order: Pick<Order, "order_number" | "revision">, dpi = DEFAULT_LABEL_PRINTER_DPI) {
   if (![203, 300].includes(dpi)) throw new LabelGenerationError("A resolução da impressora tem de ser 203 ou 300 dpi.");
   const items = order.revision?.items ?? [];
   if (!items.length) throw new LabelGenerationError("A encomenda não tem artigos para imprimir.");
@@ -127,7 +130,7 @@ export function generateOrderLabelsZpl(order: Pick<Order, "order_number" | "revi
   return { zpl: labels.join("\n"), labelCount: labels.length };
 }
 
-export function generateOrdersLabelsZpl(orders: Pick<Order, "order_number" | "revision">[], dpi = 203) {
+export function generateOrdersLabelsZpl(orders: Pick<Order, "order_number" | "revision">[], dpi = DEFAULT_LABEL_PRINTER_DPI) {
   if (!orders.length) throw new LabelGenerationError("Selecione pelo menos uma encomenda para imprimir.");
 
   const batches = orders.map((order) => {

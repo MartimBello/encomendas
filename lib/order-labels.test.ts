@@ -54,7 +54,7 @@ describe("ZPL order labels", () => {
 
   it("uses 60 × 140 mm media and places at most three items on each label", () => {
     const items = Array.from({ length: 4 }, (_, index) => item({ product_name: `Artigo ${index + 1}`, barcode_product_code: String(index + 1).padStart(3, "0") }));
-    const result = generateOrderLabelsZpl(order(items));
+    const result = generateOrderLabelsZpl(order(items), 203);
     expect(result.labelCount).toBe(2);
     expect(result.zpl.match(/\^XA/g)).toHaveLength(2);
     expect(result.zpl).toContain("^PW480");
@@ -64,12 +64,21 @@ describe("ZPL order labels", () => {
     expect(result.zpl).toContain("^A0N,40,29");
     expect(result.zpl).toContain("^FDQtd: 1,25 kg^FS");
     expect(result.zpl).toContain("^BY1,2,68");
-    expect(result.zpl).toContain("^FO192,256^BEN,68,Y,N");
+    expect(result.zpl).toContain("^FO192,240^BEN,68,Y,N");
     expect(result.zpl).not.toContain("ENC-20261219");
   });
 
-  it("supports 300 dpi and strips ZPL control characters from menu text", () => {
-    const result = generateOrderLabelsZpl(order([item({ product_name: "Pão ^ especial ~ casa" })]), 300);
+  it("keeps the third barcode clear of the bottom edge at every supported resolution", () => {
+    const threeItems = order(Array.from({ length: 3 }, (_, index) => item({ barcode_product_code: String(index + 1).padStart(3, "0") })));
+    const zpl203 = generateOrderLabelsZpl(threeItems, 203).zpl;
+    const zpl300 = generateOrderLabelsZpl(threeItems, 300).zpl;
+
+    expect(zpl203).toContain("^FO192,987^BEN,68,Y,N");
+    expect(zpl300).toContain("^FO264,1480^BEN,102,Y,N");
+  });
+
+  it("uses 300 dpi by default and strips ZPL control characters from menu text", () => {
+    const result = generateOrderLabelsZpl(order([item({ product_name: "Pão ^ especial ~ casa" })]));
     expect(result.zpl).toContain("^PW720");
     expect(result.zpl).toContain("^LL1680");
     expect(result.zpl).not.toContain("Pao ^ especial");
