@@ -9,7 +9,7 @@ import type { Order, Profile } from "@/lib/domain";
 import { printNodeStateToStatus } from "@/lib/label-print-queue";
 import { labelItemContentHash, labelItemKey } from "@/lib/label-print-tracking";
 import { nudgeNotificationWorker } from "@/lib/notification-worker";
-import { generateOrdersLabelsZpl, LabelGenerationError } from "@/lib/order-labels";
+import { DEFAULT_LABEL_PRINTER_DPI, generateOrdersLabelsZpl, LabelGenerationError } from "@/lib/order-labels";
 import { getPrintNodeJobStates, PrintNodeError, submitZplPrintJob } from "@/lib/printnode";
 import { createClient } from "@/lib/supabase/server";
 import { formatItemQuantity } from "@/lib/utils";
@@ -171,7 +171,7 @@ export async function acknowledgeCancellationAction(orderId: string): Promise<Ac
 type LabelPrintResult = { printJobId: number; labelCount: number; orderCount: number; queueJobId: string };
 
 async function submitOrdersLabels(orders: Order[], profile: Profile): Promise<ActionResult<LabelPrintResult>> {
-  const rawDpi = process.env.LABEL_PRINTER_DPI?.trim() || "203";
+  const rawDpi = process.env.LABEL_PRINTER_DPI?.trim() || String(DEFAULT_LABEL_PRINTER_DPI);
   const { zpl, labelCount, orderCount } = generateOrdersLabelsZpl(orders, Number(rawDpi));
   const itemCount = orders.reduce((total, order) => total + (order.revision?.items?.length ?? 0), 0);
   const title = orderCount === 1 ? `Etiquetas ${orders[0].order_number}` : `Etiquetas de ${orderCount} encomendas`;

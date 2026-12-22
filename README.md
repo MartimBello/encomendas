@@ -95,10 +95,10 @@ Configure estas variáveis apenas no servidor Next.js:
 ```dotenv
 PRINTNODE_API_KEY=<chave da conta PrintNode>
 PRINTNODE_PRINTER_ID=<identificador numérico da impressora Brother>
-LABEL_PRINTER_DPI=203
+LABEL_PRINTER_DPI=300
 ```
 
-Use `LABEL_PRINTER_DPI=300` se esse for o modelo instalado. A impressora deve estar configurada para emulação ZPL II e para etiquetas com deteção de intervalo de 60 × 140 mm. Em **Administração > Catálogo** (ou no menu de uma campanha sazonal), atribua a cada artigo um código exclusivo de três algarismos.
+Use `LABEL_PRINTER_DPI=203` apenas se esse for o modelo instalado. A impressora deve estar configurada para emulação ZPL II e para etiquetas com deteção de intervalo de 60 × 140 mm. Em **Administração > Catálogo** (ou no menu de uma campanha sazonal), atribua a cada artigo um código exclusivo de três algarismos.
 
 Nas encomendas aceites, **Imprimir etiquetas** envia ZPL em modo RAW ao PrintNode. Também pode selecionar até 100 encomendas aceites na listagem e enviá-las num único trabalho. Cada etiqueta contém até três artigos. O EAN-13 é composto por `29 + 00XXX + XXXXX + dígito de controlo`: `XXX` é o código do artigo e `XXXXX` representa o peso total em gramas ou a quantidade com três casas decimais. Artigos vendidos em kg/g usam o peso em gramas, artigos com pesos individuais usam a soma desses pesos e artigos vendidos por unidade usam `01000` para uma unidade, `02000` para duas, e assim sucessivamente.
 
