@@ -85,15 +85,16 @@ describe("ZPL order labels", () => {
     expect(result.zpl).toContain("Pao especial casa");
   });
 
-  it("combines several orders into one print stream without mixing their labels", () => {
+  it("packs items from consecutive orders into every available label section", () => {
     const first = order(Array.from({ length: 4 }, (_, index) => item({ barcode_product_code: String(index + 1).padStart(3, "0") })));
     const second = { ...order([item({ barcode_product_code: "005" })]), order_number: "ENC-20261219-00002" };
     const result = generateOrdersLabelsZpl([first, second]);
 
-    expect(result).toMatchObject({ labelCount: 3, orderCount: 2 });
-    expect(result.zpl.match(/\^XA/g)).toHaveLength(3);
-    expect(result.zpl).toContain("^FD00001^FS");
-    expect(result.zpl).toContain("^FD00002^FS");
+    expect(result).toMatchObject({ labelCount: 2, orderCount: 2 });
+    expect(result.zpl.match(/\^XA/g)).toHaveLength(2);
+    expect(result.zpl.match(/\^FD00001\^FS/g)).toHaveLength(4);
+    expect(result.zpl.match(/\^FD00002\^FS/g)).toHaveLength(1);
+    expect(result.zpl).toContain("^FO36,578^A0N,96,86^FD00002^FS");
   });
 
   it("identifies the order that prevents a batch from printing", () => {

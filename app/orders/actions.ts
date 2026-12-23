@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireProfile } from "@/lib/auth";
 import { getOrder, getOrdersForLabels } from "@/lib/data";
 import type { Order, Profile } from "@/lib/domain";
+import { labelCountForItems } from "@/lib/label-layout";
 import { printNodeStateToStatus } from "@/lib/label-print-queue";
 import { labelItemContentHash, labelItemKey } from "@/lib/label-print-tracking";
 import { nudgeNotificationWorker } from "@/lib/notification-worker";
@@ -199,7 +200,7 @@ async function submitOrdersLabels(orders: Order[], profile: Profile): Promise<Ac
     revision_id: order.accepted_revision_id,
     order_number: order.order_number,
     item_count: order.revision?.items?.length ?? 0,
-    label_count: Math.ceil((order.revision?.items?.length ?? 0) / 3),
+    label_count: labelCountForItems(order.revision?.items?.length ?? 0),
   })));
   if (linksError) {
     const message = databaseError(linksError, "Não foi possível associar as encomendas ao trabalho de impressão.");

@@ -1,9 +1,9 @@
 import type { Order, OrderItem } from "@/lib/domain";
+import { ITEMS_PER_LABEL, labelCountForItems } from "@/lib/label-layout";
 import { formatItemQuantity, formatProductName } from "@/lib/utils";
 
 const LABEL_WIDTH_MM = 60;
 const LABEL_LENGTH_MM = 140;
-const ITEMS_PER_LABEL = 3;
 const BARCODE_TOP_OFFSET_MM = 30;
 const BARCODE_HEIGHT_MM = 8.5;
 export const DEFAULT_LABEL_PRINTER_DPI = 300;
@@ -102,17 +102,19 @@ function labelSection(orderNumber: string, item: OrderItem, index: number, dpi: 
   ].join("\n");
 }
 
-export function generateOrderLabelsZpl(order: Pick<Order, "order_number" | "revision">, dpi = DEFAULT_LABEL_PRINTER_DPI) {
+type LabelEntry = {
+  orderNumber: string;
+  item: OrderItem;
+};
+
+function assertSupportedDpi(dpi: number) {
   if (![203, 300].includes(dpi)) throw new LabelGenerationError("A resolução da impressora tem de ser 203 ou 300 dpi.");
-  const items = order.revision?.items ?? [];
-  if (!items.length) throw new LabelGenerationError("A encomenda não tem artigos para imprimir.");
+}
 
-  // Validate every line before returning any printable data.
-  items.forEach(itemBarcode);
-
+function renderLabels(entries: LabelEntry[], dpi: number) {
   const labels: string[] = [];
-  for (let offset = 0; offset < items.length; offset += ITEMS_PER_LABEL) {
-    const pageItems = items.slice(offset, offset + ITEMS_PER_LABEL);
+  for (let offset = 0; offset < entries.length; offset += ITEMS_PER_LABEL) {
+    const pageEntries = entries.slice(offset, offset + ITEMS_PER_LABEL);
     labels.push([
       "^XA",
       "^CI27",
@@ -121,32 +123,46 @@ export function generateOrderLabelsZpl(order: Pick<Order, "order_number" | "revi
       `^PW${dots(LABEL_WIDTH_MM, dpi)}`,
       `^LL${dots(LABEL_LENGTH_MM, dpi)}`,
       "^LH0,0",
-      ...pageItems.map((item, index) => labelSection(order.order_number, item, index, dpi)),
+      ...pageEntries.map((entry, index) => labelSection(entry.orderNumber, entry.item, index, dpi)),
       "^PQ1,0,1,N",
       "^XZ",
     ].join("\n"));
   }
 
-  return { zpl: labels.join("\n"), labelCount: labels.length };
+  return { zpl: labels.join("\n"), labelCount: labelCountForItems(entries.length) };
+}
+
+export function generateOrderLabelsZpl(order: Pick<Order, "order_number" | "revision">, dpi = DEFAULT_LABEL_PRINTER_DPI) {
+  assertSupportedDpi(dpi);
+  const items = order.revision?.items ?? [];
+  if (!items.length) throw new LabelGenerationError("A encomenda não tem artigos para imprimir.");
+
+  // Validate every line before returning any printable data.
+  items.forEach(itemBarcode);
+  return renderLabels(items.map((item) => ({ orderNumber: order.order_number, item })), dpi);
 }
 
 export function generateOrdersLabelsZpl(orders: Pick<Order, "order_number" | "revision">[], dpi = DEFAULT_LABEL_PRINTER_DPI) {
   if (!orders.length) throw new LabelGenerationError("Selecione pelo menos uma encomenda para imprimir.");
+  assertSupportedDpi(dpi);
 
-  const batches = orders.map((order) => {
+  const entries = orders.flatMap((order) => {
+    const items = order.revision?.items ?? [];
     try {
-      return generateOrderLabelsZpl(order, dpi);
+      if (!items.length) throw new LabelGenerationError("A encomenda não tem artigos para imprimir.");
+      items.forEach(itemBarcode);
     } catch (error) {
       if (error instanceof LabelGenerationError) {
         throw new LabelGenerationError(`Encomenda ${order.order_number}: ${error.message}`);
       }
       throw error;
     }
+    return items.map((item) => ({ orderNumber: order.order_number, item }));
   });
+  const batch = renderLabels(entries, dpi);
 
   return {
-    zpl: batches.map((batch) => batch.zpl).join("\n"),
-    labelCount: batches.reduce((total, batch) => total + batch.labelCount, 0),
+    ...batch,
     orderCount: orders.length,
   };
 }

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { printOrdersLabelsAction } from "@/app/orders/actions";
 import type { Order } from "@/lib/domain";
 import { formatDateTime } from "@/lib/dates";
+import { labelCountForItems } from "@/lib/label-layout";
 import { formatCurrency, orderRevenueEstimate } from "@/lib/utils";
 import { StatusBadge } from "@/components/status-badge";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -42,7 +43,8 @@ export function OrdersDataTable({ orders, route, detailRoute, search, status, em
   const selectedOrders = eligibleOrders.filter((order) => selectedOrderIds.has(order.id));
   const allSelected = eligibleOrders.length > 0 && eligibleOrders.every((order) => selectedOrderIds.has(order.id));
   const someSelected = selectedOrders.length > 0 && !allSelected;
-  const selectedLabelCount = selectedOrders.reduce((total, order) => total + Math.ceil((order.revision?.items?.length ?? 0) / 3), 0);
+  const selectedItemCount = selectedOrders.reduce((total, order) => total + (order.revision?.items?.length ?? 0), 0);
+  const selectedLabelCount = labelCountForItems(selectedItemCount);
   const revenueEstimates = orders.map((order) => orderRevenueEstimate(order.revision?.items));
   const knownRevenue = revenueEstimates.filter((estimate): estimate is NonNullable<typeof estimate> => estimate !== null);
   const totalRevenue = knownRevenue.length ? knownRevenue.reduce((total, estimate) => total + estimate.totalCents, 0) : null;
@@ -97,7 +99,7 @@ export function OrdersDataTable({ orders, route, detailRoute, search, status, em
     </div>
 
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3">
-      <p className="text-sm text-muted-foreground">Selecione encomendas aceites para imprimir as etiquetas num único trabalho.</p>
+      <p className="text-sm text-muted-foreground">Selecione encomendas aceites para imprimir as etiquetas continuamente num único trabalho.</p>
       <AlertDialog>
         <AlertDialogTrigger asChild>
           <Button type="button" variant="outline" disabled={!selectedOrders.length || printing}>
@@ -109,7 +111,7 @@ export function OrdersDataTable({ orders, route, detailRoute, search, status, em
           <AlertDialogHeader>
             <AlertDialogTitle>Imprimir etiquetas selecionadas?</AlertDialogTitle>
             <AlertDialogDescription>
-              Será enviado um único trabalho para o PrintNode com {selectedLabelCount} etiqueta{selectedLabelCount === 1 ? "" : "s"} de {selectedOrders.length} encomenda{selectedOrders.length === 1 ? "" : "s"}. A impressão começa assim que o PrintNode receber o trabalho.
+              Será enviado um único trabalho para o PrintNode com {selectedLabelCount} etiqueta{selectedLabelCount === 1 ? "" : "s"} de {selectedOrders.length} encomenda{selectedOrders.length === 1 ? "" : "s"}. Os artigos ocupam os espaços disponíveis continuamente, mesmo quando muda a encomenda. A impressão começa assim que o PrintNode receber o trabalho.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
