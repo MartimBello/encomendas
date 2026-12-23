@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { printSeasonalLabelItemsAction, refreshLabelPrintQueueAction, reprintLabelJobAction } from "@/app/orders/actions";
 import type { LabelPrintJob } from "@/lib/domain";
 import { formatDateTime } from "@/lib/dates";
+import { labelCountForItems } from "@/lib/label-layout";
 import { labelPrintStatusLabels, labelPrintStatusVariant } from "@/lib/label-print-queue";
 import type { LabelItemPrintState, LabelItemTrackingRow } from "@/lib/label-print-tracking";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -52,11 +53,7 @@ export function SeasonalLabelManager({ campaignId, rows, jobs }: { campaignId: s
   const dayOptions = useMemo(() => [...new Map(rows.map((row) => [row.serviceDate, { value: row.serviceDate, label: row.serviceDateLabel }])).values()].sort((left, right) => left.value.localeCompare(right.value)), [rows]);
   const visibleRows = useMemo(() => serviceDate ? rows.filter((row) => row.serviceDate === serviceDate) : rows, [rows, serviceDate]);
   const selectedRows = visibleRows.filter((row) => selected.has(row.orderItemId));
-  const selectedLabelCount = useMemo(() => {
-    const byOrder = new Map<string, number>();
-    for (const row of selectedRows) byOrder.set(row.orderId, (byOrder.get(row.orderId) ?? 0) + 1);
-    return [...byOrder.values()].reduce((total, count) => total + Math.ceil(count / 3), 0);
-  }, [selectedRows]);
+  const selectedLabelCount = labelCountForItems(selectedRows.length);
   const totals = useMemo(() => ({
     notPrinted: visibleRows.filter((row) => row.state === "not_printed").length,
     pending: visibleRows.filter((row) => row.state === "pending").length,
@@ -150,7 +147,7 @@ export function SeasonalLabelManager({ campaignId, rows, jobs }: { campaignId: s
           <div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={() => selectRows(visibleRows.filter((row) => row.state === "not_printed" || row.state === "stale"))}>Selecionar por imprimir/stale</Button><Button type="button" size="sm" variant="ghost" onClick={() => selectRows(visibleRows)}>Selecionar todas</Button><Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())} disabled={!selected.size}>Limpar seleção</Button></div>
           <AlertDialog>
             <AlertDialogTrigger asChild><Button type="button" disabled={!selectedRows.length || printing}>{printing ? <LoaderCircle data-icon="inline-start" className="animate-spin" /> : <Printer data-icon="inline-start" />}Imprimir {selectedRows.length} artigo{selectedRows.length === 1 ? "" : "s"}</Button></AlertDialogTrigger>
-            <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Enviar etiquetas para impressão?</AlertDialogTitle><AlertDialogDescription>{selectedRows.length} artigo{selectedRows.length === 1 ? "" : "s"} de {new Set(selectedRows.map((row) => row.orderId)).size} encomenda{new Set(selectedRows.map((row) => row.orderId)).size === 1 ? "" : "s"} corresponde{selectedRows.length === 1 ? "" : "m"} a {selectedLabelCount} etiqueta{selectedLabelCount === 1 ? "" : "s"} física{selectedLabelCount === 1 ? "" : "s"}. O trabalho ficará registado no histórico.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={printSelected}>Imprimir agora</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+            <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Enviar etiquetas para impressão?</AlertDialogTitle><AlertDialogDescription>{selectedRows.length} artigo{selectedRows.length === 1 ? "" : "s"} de {new Set(selectedRows.map((row) => row.orderId)).size} encomenda{new Set(selectedRows.map((row) => row.orderId)).size === 1 ? "" : "s"} corresponde{selectedRows.length === 1 ? "" : "m"} a {selectedLabelCount} etiqueta{selectedLabelCount === 1 ? "" : "s"} física{selectedLabelCount === 1 ? "" : "s"}. Os espaços são preenchidos continuamente entre encomendas. O trabalho ficará registado no histórico.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={printSelected}>Imprimir agora</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
           </AlertDialog>
         </div>
         {orderGroups.length ? <div className="flex flex-col gap-3">{orderGroups.map((group) => {
@@ -158,9 +155,10 @@ export function SeasonalLabelManager({ campaignId, rows, jobs }: { campaignId: s
           const someOrderItemsSelected = group.rows.some((row) => selected.has(row.orderItemId));
           const staleCount = group.rows.filter((row) => row.state === "stale").length;
           const notPrintedCount = group.rows.filter((row) => row.state === "not_printed").length;
+          const orderLabelCount = labelCountForItems(group.rows.length);
           return <Card key={group.orderId} className="shadow-none">
             <CardHeader className="flex-row items-start justify-between gap-4">
-              <div className="flex items-start gap-3"><Checkbox aria-label={`Selecionar todos os artigos da encomenda ${group.orderNumber}`} checked={allOrderItemsSelected ? true : someOrderItemsSelected ? "indeterminate" : false} onCheckedChange={(checked) => toggleOrder(group.rows, checked === true)} /><div><CardTitle className="font-mono text-base">{group.orderNumber}</CardTitle><CardDescription>{group.customerName} · {group.serviceDateLabel} · {group.rows.length} artigo{group.rows.length === 1 ? "" : "s"} · {Math.ceil(group.rows.length / 3)} etiqueta{Math.ceil(group.rows.length / 3) === 1 ? "" : "s"}</CardDescription></div></div>
+              <div className="flex items-start gap-3"><Checkbox aria-label={`Selecionar todos os artigos da encomenda ${group.orderNumber}`} checked={allOrderItemsSelected ? true : someOrderItemsSelected ? "indeterminate" : false} onCheckedChange={(checked) => toggleOrder(group.rows, checked === true)} /><div><CardTitle className="font-mono text-base">{group.orderNumber}</CardTitle><CardDescription>{group.customerName} · {group.serviceDateLabel} · {group.rows.length} artigo{group.rows.length === 1 ? "" : "s"} · {orderLabelCount} etiqueta{orderLabelCount === 1 ? "" : "s"}</CardDescription></div></div>
               <div className="flex flex-wrap justify-end gap-2">{staleCount > 0 && <Badge variant="info">{staleCount} stale</Badge>}{notPrintedCount > 0 && <Badge variant="outline">{notPrintedCount} por imprimir</Badge>}</div>
             </CardHeader>
             <CardContent className="p-0"><div className="overflow-x-auto"><Table><TableHeader><TableRow><TableHead><span className="sr-only">Selecionar</span></TableHead><TableHead>Artigo</TableHead><TableHead>Quantidade</TableHead><TableHead>Estado</TableHead><TableHead>Última impressão</TableHead></TableRow></TableHeader><TableBody>{group.rows.map((row) => <TableRow key={row.orderItemId}><TableCell><Checkbox aria-label={`Selecionar ${row.product} da encomenda ${row.orderNumber}`} checked={selected.has(row.orderItemId)} onCheckedChange={(checked) => toggleRow(row.orderItemId, checked === true)} /></TableCell><TableCell className="font-medium">{row.product}</TableCell><TableCell>{row.quantity}</TableCell><TableCell><Badge variant={itemState[row.state].variant}>{itemState[row.state].label}</Badge></TableCell><TableCell>{row.lastPrintedAt ? formatDateTime(row.lastPrintedAt) : "—"}</TableCell></TableRow>)}</TableBody></Table></div></CardContent>

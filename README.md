@@ -53,7 +53,7 @@ Estas credenciais existem apenas no seed local e nunca devem ser utilizadas em p
 - Outbox transacional processada pela Edge Function `process-notifications`, com Resend, Web Push, idempotência e retry exponencial.
 - Webhook WhatsApp autenticado, com arquivo idempotente de mensagens recebidas e histórico/estado de entrega de mensagens enviadas.
 - Impressão protegida em A4 ou 80 mm e anonimização diária após o prazo configurado (24 meses por defeito).
-- Etiquetas ZPL de 60 × 140 mm, com três artigos por etiqueta e envio direto para uma impressora Brother através do PrintNode.
+- Etiquetas ZPL de 60 × 140 mm, com até três artigos por etiqueta, preenchimento contínuo entre encomendas e envio direto para uma impressora Brother através do PrintNode.
 - Ementa semanal carregada do sistema central, com quantidades por loja em caixas P/M, Pirex ou unidades e estado diário completo apenas quando todos os pratos têm uma decisão.
 
 ## Comandos úteis
@@ -100,7 +100,7 @@ LABEL_PRINTER_DPI=300
 
 Use `LABEL_PRINTER_DPI=203` apenas se esse for o modelo instalado. A impressora deve estar configurada para emulação ZPL II e para etiquetas com deteção de intervalo de 60 × 140 mm. Em **Administração > Catálogo** (ou no menu de uma campanha sazonal), atribua a cada artigo um código exclusivo de três algarismos.
 
-Nas encomendas aceites, **Imprimir etiquetas** envia ZPL em modo RAW ao PrintNode. Também pode selecionar até 100 encomendas aceites na listagem e enviá-las num único trabalho. Cada etiqueta contém até três artigos. O EAN-13 é composto por `29 + 00XXX + XXXXX + dígito de controlo`: `XXX` é o código do artigo e `XXXXX` representa o peso total em gramas ou a quantidade com três casas decimais. Artigos vendidos em kg/g usam o peso em gramas, artigos com pesos individuais usam a soma desses pesos e artigos vendidos por unidade usam `01000` para uma unidade, `02000` para duas, e assim sucessivamente.
+Nas encomendas aceites, **Imprimir etiquetas** envia ZPL em modo RAW ao PrintNode. Também pode selecionar até 100 encomendas aceites na listagem e enviá-las num único trabalho. Cada etiqueta contém até três artigos; num trabalho com várias encomendas, os espaços livres são preenchidos pelos artigos da encomenda seguinte. Cada secção mantém a referência da sua própria encomenda. O EAN-13 é composto por `29 + 00XXX + XXXXX + dígito de controlo`: `XXX` é o código do artigo e `XXXXX` representa o peso total em gramas ou a quantidade com três casas decimais. Artigos vendidos em kg/g usam o peso em gramas, artigos com pesos individuais usam a soma desses pesos e artigos vendidos por unidade usam `01000` para uma unidade, `02000` para duas, e assim sucessivamente.
 
 ### Webhook WhatsApp
 
