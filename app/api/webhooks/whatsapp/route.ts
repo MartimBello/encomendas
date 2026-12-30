@@ -1,5 +1,6 @@
 import type { Json } from "@/lib/database.types";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { forwardWhatsAppWebhook } from "@/lib/whatsapp-forwarding";
 import {
   extractWhatsAppWebhook,
   secretsMatch,
@@ -56,7 +57,8 @@ export async function POST(request: Request) {
     return new Response("Payload too large.", { status: 413 });
   }
 
-  if (!verifyMetaSignature(body, request.headers.get("x-hub-signature-256"), appSecret)) {
+  const signature = request.headers.get("x-hub-signature-256");
+  if (!signature || !verifyMetaSignature(body, signature, appSecret)) {
     return new Response("Invalid signature.", { status: 401 });
   }
 
@@ -152,6 +154,14 @@ export async function POST(request: Request) {
       .update({ processing_error: message.slice(0, 1000) })
       .eq("payload_hash", payloadHash);
     return new Response("Could not process webhook.", { status: 500 });
+  }
+
+  try {
+    await forwardWhatsAppWebhook(body, signature);
+  } catch (error) {
+    // Everything above is safe to repeat, so Meta can send this webhook again.
+    console.error("Could not forward WhatsApp webhook", error instanceof Error ? error.message : "Unknown error");
+    return new Response("Could not forward webhook.", { status: 502 });
   }
 
   return new Response("EVENT_RECEIVED", { status: 200 });
